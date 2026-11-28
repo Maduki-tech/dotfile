@@ -16,3 +16,4 @@ When installing software on Arch or configuring the system, UI, shell, or tools,
 
 - Store every config in `~/dotfile/` and symlink it into `$HOME` with GNU Stow (`--no-folding`).
 - Record every installed package, runtime, CLI, or system setting (`pacman`, `yay`, `npm`, installers, `systemd`, `gsettings`) in `~/dotfile/packages.txt` or `~/dotfile/install.sh` so running `./install.sh` rebuilds the machine from scratch.
+- For privileged commands in non-interactive shells, use `pkexec` instead of `sudo` so `hyprpolkitagent` prompts the user with a GUI password dialog.

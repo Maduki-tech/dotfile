@@ -30,18 +30,7 @@ PanelWindow {
     // Docked horizontal top bar
     Rectangle {
         anchors.fill: parent
-        color: Theme.mantle
-
-        // Subtle bottom divider line
-        Rectangle {
-            anchors {
-                left: parent.left
-                right: parent.right
-                bottom: parent.bottom
-            }
-            height: 1
-            color: Theme.surface0
-        }
+        color: Theme.barBg
 
         // Left zone: dashboard trigger + per-monitor workspaces
         Row {

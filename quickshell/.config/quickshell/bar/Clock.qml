@@ -15,9 +15,9 @@ Rectangle {
     implicitWidth: clockText.implicitWidth + Theme.padMd * 2
     height: 28
     radius: Theme.radiusPill
-    color: clockMouse.containsMouse ? Theme.surface0 : Theme.base
+    color: clockMouse.containsMouse ? Theme.barPillHover : Theme.barPillBg
     border.width: 1
-    border.color: Theme.surface0
+    border.color: Theme.barBorder
 
     Behavior on color {
         ColorAnimation { duration: Theme.animFast }

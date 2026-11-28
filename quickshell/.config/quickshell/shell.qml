@@ -8,10 +8,15 @@ import "notifications"
 import "state"
 
 ShellRoot {
-    // Per-monitor Caelestia vertical left bar
+    // Per-monitor top bar and subtle Caelestia screen frame
     Variants {
         model: Quickshell.screens
         ScreenFrame {}
+    }
+
+    Variants {
+        model: Quickshell.screens
+        ScreenBorder {}
     }
 
     // Shared Drawer host seam: bottom launcher, top dashboard, right session menu

@@ -13,9 +13,9 @@ Rectangle {
     implicitWidth: visible ? trayRow.implicitWidth + Theme.padSm * 2 : 0
     height: 28
     radius: Theme.radiusPill
-    color: Theme.base
+    color: Theme.barPillBg
     border.width: 1
-    border.color: Theme.surface0
+    border.color: Theme.barBorder
 
     Row {
         id: trayRow

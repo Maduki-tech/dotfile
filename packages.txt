@@ -8,6 +8,7 @@ qt5-wayland
 qt6-wayland
 hyprpolkitagent
 quickshell
+awww
 grim
 slurp
 wl-clipboard
@@ -50,6 +51,8 @@ zsh-completions
 zsh-syntax-highlighting
 starship
 ttf-jetbrains-mono-nerd
+noto-fonts
+noto-fonts-emoji
 
 # Superwhisper dictation dependencies
 python-gobject

@@ -29,6 +29,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
     hl.exec_cmd("qs")
     hl.exec_cmd("systemctl --user start hyprpolkitagent")
+    hl.exec_cmd("~/.config/hypr/scripts/wallpaper.sh restore")
 end)
 
 -- Config options
@@ -74,6 +75,7 @@ hl.config({
 
     animations = {
         enabled = true,
+        workspace_wraparound = true,
     },
 
     dwindle = {
@@ -90,8 +92,38 @@ hl.config({
 -- Animations
 hl.curve("quick", { type = "bezier", points = { {0.25, 1}, {0.5, 1} } })
 hl.animation({ leaf = "windows",    enabled = true, speed = 3, bezier = "quick" })
-hl.animation({ leaf = "workspaces", enabled = true, speed = 3, bezier = "quick" })
+hl.animation({ leaf = "workspaces", enabled = true, speed = 4, bezier = "quick", style = "slide" })
 hl.animation({ leaf = "fade",       enabled = true, speed = 2, bezier = "quick" })
+
+-- Touchpad gestures (cycle workspaces 1..5, wrapping 5 -> 1 and 1 -> 5)
+local minWorkspaces = 5
+
+local function cycleWorkspace(delta)
+    local cur = hl.get_active_workspace()
+    local curId = (cur and cur.id and cur.id > 0) and cur.id or 1
+    local curMon = cur and cur.monitor and cur.monitor.name
+    local maxId = minWorkspaces
+    for _, ws in ipairs(hl.get_workspaces()) do
+        if ws.id and ws.id > maxId then
+            if not curMon or not ws.monitor or ws.monitor.name == curMon then
+                maxId = ws.id
+            end
+        end
+    end
+    local nextId = ((curId - 1 + delta) % maxId) + 1
+    hl.dispatch(hl.dsp.focus({ workspace = nextId }))
+end
+
+hl.gesture({
+    fingers   = 3,
+    direction = "left",
+    action    = function() cycleWorkspace(1) end,
+})
+hl.gesture({
+    fingers   = 3,
+    direction = "right",
+    action    = function() cycleWorkspace(-1) end,
+})
 
 -- Window rules
 hl.window_rule({
@@ -110,6 +142,7 @@ hl.bind(mod .. " + B",         hl.dsp.exec_cmd(browser))
 hl.bind(mod .. " + Q",         hl.dsp.window.close())
 hl.bind(mod .. " + F",         hl.dsp.window.fullscreen({ mode = 0 }))
 hl.bind(mod .. " + T",         hl.dsp.window.float({ action = "toggle" }))
+hl.bind(mod .. " + W",         hl.dsp.exec_cmd("~/.config/hypr/scripts/wallpaper.sh next"))
 hl.bind(mod .. " + SHIFT + E", hl.dsp.exit())
 
 -- Universal copy / paste / cut (works in terminals and GUI apps)
@@ -134,6 +167,9 @@ hl.bind(mod .. " + SHIFT + k", hl.dsp.window.move({ direction = "up" }))
 hl.bind(mod .. " + SHIFT + l", hl.dsp.window.move({ direction = "right" }))
 
 -- Workspaces
+for i = 1, minWorkspaces do
+    hl.workspace_rule({ workspace = tostring(i), persistent = true })
+end
 for i = 1, 9 do
     hl.bind(mod .. " + " .. i,           hl.dsp.focus({ workspace = i }))
     hl.bind(mod .. " + SHIFT + " .. i,   hl.dsp.window.move({ workspace = i }))

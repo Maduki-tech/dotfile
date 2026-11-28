@@ -10,6 +10,12 @@ QtObject {
     readonly property color surface1: "#45475a"
     readonly property color surface2: "#585b70"
 
+    // Translucent top bar surfaces so the wallpaper shows through slightly
+    readonly property color barBg: "#dc181825"
+    readonly property color barBorder: "#c4313244"
+    readonly property color barPillBg: "#e61e1e2e"
+    readonly property color barPillHover: "#ee313244"
+
     readonly property color text: "#cdd6f4"
     readonly property color subtext: "#a6adc8"
     readonly property color muted: "#6c7086"
@@ -35,7 +41,8 @@ QtObject {
 
     // Caelestia-inspired geometry
     readonly property int barHeight: 38
-    readonly property int frameThickness: 6
+    readonly property int frameThickness: 5
+    readonly property int frameInnerRadius: 12
     readonly property int radiusSm: 8
     readonly property int radiusMd: 12
     readonly property int radiusLg: 16

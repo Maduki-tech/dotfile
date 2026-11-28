@@ -19,6 +19,7 @@ yay -S --needed --noconfirm google-chrome antigravity-cli limine-snapper-sync
 
 echo "==> Enabling core services"
 sudo systemctl enable --now NetworkManager bluetooth power-profiles-daemon ufw snapper-timeline.timer snapper-cleanup.timer limine-snapper-sync.service
+systemctl --user enable --now hyprpolkitagent.service || true
 
 echo "==> Preparing config directories"
 mkdir -p \
