@@ -12,10 +12,9 @@ Minimal standalone dotfiles for a fresh plain Arch Linux + Hyprland setup with z
 - `mako`: Wayland notifications
 - `ghostty`: terminal config with built-in Catppuccin Mocha theme
 - `nvim`: LazyVim configuration with standalone `catppuccin-mocha` theme
-- `bash`: clean `.bashrc` and `.bash_profile` (activates `mise`, auto-starts Hyprland on TTY1)
-- `mise`: installs `pi`, `claude`, `antigravity-cli` (`agy`), `node`, `python`, and `gh`
-- `herdr`: Herdr CLI configuration
-- `herdr-app`: Herdr GUI configuration (`settings.json`, `keys.json`, custom `my-main.json` layout, and `my-agents`/`my-files`/`my-tabs` mods) and project switcher scripts in `script`
+- `zsh`: `.zshrc` and `.zprofile` (autosuggestions, syntax highlighting, auto-starts Hyprland on TTY1)
+- `theme`: GTK 3/4 dark settings and `xdg-desktop-portal` config
+- `herdr-app`: Herdr GUI configuration (`settings.json`, `keys.json`, custom `my-main.json` layout, and `my-agents`/`my-files`/`my-tabs` mods) and project switcher script in `script`
 
 ## Fresh Arch install
 
@@ -30,7 +29,7 @@ cd ~/dotfile
 - `SUPER + Return`: Ghostty terminal
 - `SUPER + Space`: Fuzzel launcher
 - `SUPER + A`: Herdr GUI (`herdr-app`)
-- `SUPER + B`: Firefox
+- `SUPER + B`: Google Chrome
 - `SUPER + Q`: Close window
 - `SUPER + 1..9`: Switch workspace
 - `SUPER + h/j/k/l`: Move focus

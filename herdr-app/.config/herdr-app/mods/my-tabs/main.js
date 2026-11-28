@@ -124,7 +124,7 @@ export default class Tabs extends View {
       .child(button("tab-new", "+", () => openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 })))
       .child(button("tab-claude", image("icons/claude.svg").size(14), () => run("tab.new", { name: "Claude", space: space?.id, argv: ["claude"] })))
       .child(button("tab-pi", svg("icons/pi.svg").size(14), () => run("tab.new", { name: "Pi", space: space?.id, argv: ["pi"] })))
-      .child(button("tab-vault", svg("mods/my-tabs/brain.svg").size(14), () => run("tab.new", { name: "Vault", space: space?.id, folder: "/home/maduki/Documents/vault", argv: ["pi"] })))
+      .child(button("tab-vault", svg("mods/my-tabs/brain.svg").size(14), () => run("tab.new", { name: "Vault", space: space?.id, folder: "/home/david/Documents/vault", argv: ["pi"] })))
       .child(button("tab-run", svg("mods/my-tabs/play.svg").size(13), (_e, cx) => {
         if (!space) return;
         const folder = space.folder || focused()?.cwd;

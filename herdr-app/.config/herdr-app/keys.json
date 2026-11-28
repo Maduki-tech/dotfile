@@ -85,7 +85,7 @@
       "command": "tab.new",
       "args": {
         "name": "Vault",
-        "folder": "/home/maduki/Documents/vault",
+        "folder": "/home/david/Documents/vault",
         "argv": ["pi"]
       }
     },
@@ -101,7 +101,7 @@
       "args": {
         "name": "sessions",
         "argv": [
-          "/home/maduki/.config/script/herdr-app-sessiongod.sh"
+          "/home/david/.config/script/herdr-app-sessiongod.sh"
         ]
       }
     },

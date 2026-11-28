@@ -1,36 +1,64 @@
 # Core Wayland / Hyprland
 hyprland
 xdg-desktop-portal-hyprland
+xdg-desktop-portal-gtk
+xdg-utils
+adw-gtk-theme
+qt5-wayland
+qt6-wayland
 hyprpolkitagent
-waybar
-fuzzel
-mako
+quickshell
 grim
 slurp
 wl-clipboard
 brightnessctl
 
-# Audio, network, bluetooth
+# Audio, network, bluetooth, system
 pipewire
+pipewire-alsa
+pipewire-jack
 pipewire-pulse
 wireplumber
 networkmanager
 bluez
 bluez-utils
+power-profiles-daemon
+upower
+gnome-keyring
+ufw
+snapper
+snap-pac
 
-# Terminal, editor, browser, CLI essentials
+# Terminal, editor, apps, CLI
 ghostty
 neovim
-firefox
+obsidian
 git
+github-cli
 stow
-mise
+npm
 ripgrep
-fd
-fzf
 jq
 curl
-unzip
+wget
+tldr
+htop
 base-devel
-bash-completion
+zsh
+zsh-autosuggestions
+zsh-completions
+zsh-syntax-highlighting
+starship
 ttf-jetbrains-mono-nerd
+
+# Superwhisper dictation dependencies
+python-gobject
+python-cairo
+gtk4
+gtk4-layer-shell
+at-spi2-core
+libnotify
+ffmpeg
+vulkan-icd-loader
+minisign
+librsvg

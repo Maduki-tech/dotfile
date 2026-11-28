@@ -1,0 +1,151 @@
+-- Standalone Hyprland Lua configuration for plain Arch Linux (Hyprland 0.57+)
+
+local terminal = "ghostty"
+local launcher = "fuzzel"
+local browser  = "google-chrome-stable"
+local herdr    = "herdr-app"
+local mod      = "SUPER"
+
+-- Monitors
+hl.monitor({ output = "eDP-1", mode = "2944x1840@90.00Hz", position = "0x0",    scale = 2 })
+hl.monitor({ output = "DP-8",  mode = "1920x1080",         position = "1920x0", scale = 1 })
+hl.monitor({ output = "DP-9",  mode = "1920x1080",         position = "0x0",    scale = 1 })
+hl.monitor({ output = "",      mode = "preferred",         position = "auto",   scale = 1 })
+
+-- Environment
+hl.env("XCURSOR_SIZE", "32")
+hl.env("HYPRCURSOR_SIZE", "32")
+hl.env("XDG_CURRENT_DESKTOP", "Hyprland")
+hl.env("XDG_SESSION_TYPE", "wayland")
+hl.env("XDG_SESSION_DESKTOP", "Hyprland")
+hl.env("QT_QPA_PLATFORMTHEME", "gtk3")
+hl.env("BROWSER", browser)
+hl.env("TERMINAL", terminal)
+
+-- Autostart
+hl.on("hyprland.start", function()
+    hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
+    hl.exec_cmd("waybar")
+    hl.exec_cmd("mako")
+    hl.exec_cmd("systemctl --user start hyprpolkitagent")
+end)
+
+-- Config options
+hl.config({
+    xwayland = {
+        force_zero_scaling = true,
+    },
+
+    input = {
+        kb_layout          = "us,de",
+        kb_options         = "grp:alt_shift_toggle",
+        repeat_rate        = 40,
+        repeat_delay       = 600,
+        numlock_by_default = true,
+        follow_mouse       = 1,
+
+        touchpad = {
+            natural_scroll       = true,
+            clickfinger_behavior = true,
+            scroll_factor        = 0.2,
+        },
+    },
+
+    -- Look and feel (Catppuccin Mocha accents)
+    general = {
+        gaps_in     = 4,
+        gaps_out    = 8,
+        border_size = 3,
+        col = {
+            active_border   = "rgba(89b4faee)",
+            inactive_border = "rgba(45475aaa)",
+        },
+        layout = "dwindle",
+    },
+
+    decoration = {
+        rounding         = 8,
+        active_opacity   = 1.0,
+        inactive_opacity = 1.0,
+        blur   = { enabled = false },
+        shadow = { enabled = false },
+    },
+
+    animations = {
+        enabled = true,
+    },
+
+    dwindle = {
+        preserve_split = true,
+    },
+
+    misc = {
+        force_default_wallpaper = 0,
+        disable_hyprland_logo   = true,
+        middle_click_paste      = false,
+    },
+})
+
+-- Animations
+hl.curve("quick", { type = "bezier", points = { {0.25, 1}, {0.5, 1} } })
+hl.animation({ leaf = "windows",    enabled = true, speed = 3, bezier = "quick" })
+hl.animation({ leaf = "workspaces", enabled = true, speed = 3, bezier = "quick" })
+hl.animation({ leaf = "fade",       enabled = true, speed = 2, bezier = "quick" })
+
+-- Window rules
+hl.window_rule({
+    name  = "ghostty-scroll",
+    match = { class = "^(com\\.mitchellh\\.ghostty)$" },
+    scroll_touchpad = 0.2,
+})
+
+-- Core bindings
+hl.bind(mod .. " + Return",    hl.dsp.exec_cmd(terminal))
+hl.bind(mod .. " + Space",     hl.dsp.exec_cmd(launcher))
+hl.bind(mod .. " + A",         hl.dsp.exec_cmd(herdr))
+hl.bind(mod .. " + B",         hl.dsp.exec_cmd(browser))
+hl.bind(mod .. " + Q",         hl.dsp.window.close())
+hl.bind(mod .. " + F",         hl.dsp.window.fullscreen({ mode = 0 }))
+hl.bind(mod .. " + V",         hl.dsp.window.float({ action = "toggle" }))
+hl.bind(mod .. " + SHIFT + E", hl.dsp.exit())
+
+-- Focus movement
+hl.bind(mod .. " + h",     hl.dsp.focus({ direction = "left" }))
+hl.bind(mod .. " + j",     hl.dsp.focus({ direction = "down" }))
+hl.bind(mod .. " + k",     hl.dsp.focus({ direction = "up" }))
+hl.bind(mod .. " + l",     hl.dsp.focus({ direction = "right" }))
+hl.bind(mod .. " + left",  hl.dsp.focus({ direction = "left" }))
+hl.bind(mod .. " + down",  hl.dsp.focus({ direction = "down" }))
+hl.bind(mod .. " + up",    hl.dsp.focus({ direction = "up" }))
+hl.bind(mod .. " + right", hl.dsp.focus({ direction = "right" }))
+
+-- Move windows
+hl.bind(mod .. " + SHIFT + h", hl.dsp.window.move({ direction = "left" }))
+hl.bind(mod .. " + SHIFT + j", hl.dsp.window.move({ direction = "down" }))
+hl.bind(mod .. " + SHIFT + k", hl.dsp.window.move({ direction = "up" }))
+hl.bind(mod .. " + SHIFT + l", hl.dsp.window.move({ direction = "right" }))
+
+-- Workspaces
+for i = 1, 9 do
+    hl.bind(mod .. " + " .. i,           hl.dsp.focus({ workspace = i }))
+    hl.bind(mod .. " + SHIFT + " .. i,   hl.dsp.window.move({ workspace = i }))
+end
+
+-- Mouse move/resize
+hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
+hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
+
+-- Screenshots (region to clipboard)
+hl.bind("Print", hl.dsp.exec_cmd('grim -g "$(slurp)" - | wl-copy'))
+
+-- Volume and brightness
+hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd("wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })
+hl.bind("XF86AudioLowerVolume",  hl.dsp.exec_cmd("wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%-"), { locked = true, repeating = true })
+hl.bind("XF86AudioMute",         hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),       { locked = true })
+hl.bind("XF86AudioMicMute",      hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),     { locked = true })
+hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("brightnessctl set 5%+"),                            { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl set 5%-"),                            { locked = true, repeating = true })
+
+-- Laptop lid switch (clamshell mode when external monitor is connected)
+hl.bind("switch:on:Lid Switch",  hl.dsp.exec_cmd("~/.config/hypr/scripts/laptop-display.sh off"), { locked = true })
+hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd("~/.config/hypr/scripts/laptop-display.sh on"),  { locked = true })

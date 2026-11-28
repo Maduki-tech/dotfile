@@ -32,5 +32,9 @@
   },
   "images": {
     "blockImages": false
+  },
+  "lastChangelogVersion": "1.7.0",
+  "extensionChangelogVersions": {
+    "{\"source\":\"https://github.com/Maduki-tech/pi-agy\",\"scope\":\"user\"}": "0.8.4"
   }
 }

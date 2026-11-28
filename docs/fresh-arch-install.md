@@ -17,7 +17,7 @@ Done when: Arch Linux, `sudo`, network, and repo path are all confirmed.
 
 ## 2. Clear stow conflicts
 
-GNU Stow runs with `--no-folding` and will abort if a regular file already exists at a target path. `install.sh` backs up `~/.bashrc` and `~/.bash_profile`, but other files can collide if Hyprland or another tool ran before bootstrap.
+GNU Stow runs with `--no-folding` and will abort if a regular file already exists at a target path. `install.sh` backs up `~/.zshrc` and `~/.zprofile`, but other files can collide if Hyprland or another tool ran before bootstrap.
 
 Check these target paths and move any existing regular (non-symlink) file to `<path>.pre-dotfile.bak`:
 
@@ -34,7 +34,7 @@ Done when: none of the target paths contain a non-symlink regular file.
 
 Run `./install.sh` from `~/dotfile`.
 
-`install.sh` is the single source of truth for base packages (`packages.txt`), core services (`NetworkManager`, `bluetooth`), stow deployment, `mise install`, Pi extension dependencies and packages, and `herdr`. Do not re-run those steps manually unless `install.sh` fails partway through.
+`install.sh` is the single source of truth for base packages (`packages.txt`), AUR packages (`google-chrome`, `antigravity-cli`), core services (`NetworkManager`, `bluetooth`, `power-profiles-daemon`, `ufw`), stow deployment, `claude`, `pi`, and Pi extension dependencies and packages. Do not re-run those steps manually unless `install.sh` fails partway through.
 
 If `install.sh` fails on a single step, fix the root cause and re-run `./install.sh` (it is safe to re-run).
 
@@ -49,7 +49,7 @@ Inspect what is still missing on this machine and close the core gaps. Ask the u
 Check each item and offer to install or configure any that are missing:
 
 - **Wayland portals and `xdg-open`.** Ensure `xdg-desktop-portal-gtk` and `xdg-utils` are installed so file pickers and browser OAuth flows (`claude`, `agy`, `gh`) work. Confirm `hypr/.config/hypr/hyprland.conf` runs `dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP`.
-- **Fonts, icons, and dark mode.** Ensure `noto-fonts`, `noto-fonts-emoji`, and an icon theme (such as `papirus-icon-theme`) are installed for Firefox and Fuzzel. Set dark preference with `gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'` and install `qt5-wayland` and `qt6-wayland` for Qt apps.
+- **Fonts, icons, and dark mode.** Ensure `noto-fonts`, `noto-fonts-emoji`, and an icon theme (such as `papirus-icon-theme`) are installed for Chrome and Fuzzel. Set dark preference with `gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'` and install `qt5-wayland` and `qt6-wayland` for Qt apps.
 - **Audio and basic Arch tools.** Ensure `pipewire-alsa`, `openssh`, `less`, `man-db`, `man-pages`, `libnotify`, and `xdg-user-dirs` are installed. Run `xdg-user-dirs-update` if `~/Downloads` does not exist.
 - **Git identity.** Check `git config --global user.name` and `user.email`. If unset, ask the user and set them along with `git config --global init.defaultBranch main`.
 
@@ -79,8 +79,8 @@ Done when: all core plumbing items are verified or explicitly declined by the us
 
 Tell the user to complete the interactive steps an agent cannot perform:
 
-1. Log in on TTY1 (`.bash_profile` starts Hyprland automatically) or reboot into Hyprland.
-2. Run `agy` and `claude` once to finish OAuth login in Firefox.
+1. Log in on TTY1 (`.zprofile` starts Hyprland automatically) or reboot into Hyprland.
+2. Run `agy` and `claude` once to finish OAuth login in Chrome.
 3. Run `gh auth login` or set up SSH keys in `~/.ssh` and add the public key to GitHub.
 4. Open `nvim` once so LazyVim installs its plugins.
 5. If `command -v herdr-app` is empty, install the Herdr GUI release into `~/.local/share/herdr-app` and symlink `~/.local/bin/herdr-app`.
@@ -92,8 +92,8 @@ Done when: the user confirms interactive logins are complete (or stops here for 
 Run these checks and report pass or fail for each:
 
 - `git -C ~/dotfile status` shows no untracked runtime state, tokens, or `node_modules`.
-- `systemctl is-active NetworkManager bluetooth` returns `active` for both.
-- `mise which pi claude agy node python gh` resolves every binary.
+- `systemctl is-active NetworkManager bluetooth power-profiles-daemon ufw` returns `active` for all four.
+- `command -v pi claude agy gh npm` resolves every binary.
 - Inside Hyprland: `hyprctl monitors` lists the expected displays, `wpctl status` shows audio sinks, `command -v xdg-open` succeeds, and `notify-send "setup" "ok"` displays via `mako`.
 - After OAuth login: `pi -p --no-session --model claude-code/claude-opus-5-5 "reply with ok"` returns `ok`.
 
