@@ -7,17 +7,17 @@ import "../state"
 Rectangle {
     id: root
 
-    width: 30
-    implicitHeight: col.implicitHeight + Theme.padSm * 2
+    implicitWidth: row.implicitWidth + Theme.padMd * 2
+    height: 28
     radius: Theme.radiusPill
     color: Theme.base
     border.width: 1
     border.color: Theme.surface0
 
-    Column {
-        id: col
+    Row {
+        id: row
         anchors.centerIn: parent
-        spacing: 8
+        spacing: 12
 
         // System tray icons
         Repeater {
@@ -25,15 +25,15 @@ Rectangle {
 
             Item {
                 required property var modelData
-                width: 18
-                height: 18
-                anchors.horizontalCenter: parent.horizontalCenter
+                width: 16
+                height: 16
+                anchors.verticalCenter: parent.verticalCenter
 
                 Image {
                     anchors.fill: parent
                     source: modelData.icon
-                    sourceSize.width: 18
-                    sourceSize.height: 18
+                    sourceSize.width: 16
+                    sourceSize.height: 16
                     smooth: true
                 }
 
@@ -43,7 +43,7 @@ Rectangle {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: mouse => {
                         if (mouse.button === Qt.RightButton && modelData.hasMenu) {
-                            const pos = mapToItem(null, width, 0);
+                            const pos = mapToItem(null, 0, height);
                             modelData.display(parent.Window.window, pos.x, pos.y);
                         } else {
                             modelData.activate();
@@ -55,15 +55,18 @@ Rectangle {
 
         // Network indicator
         Item {
-            width: 24
+            width: netText.implicitWidth
             height: 20
-            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.verticalCenter: parent.verticalCenter
 
             Text {
+                id: netText
                 anchors.centerIn: parent
-                text: NetworkState.icon
+                text: NetworkState.connectionType === "wifi" && NetworkState.ssid !== ""
+                    ? NetworkState.icon + " " + NetworkState.ssid
+                    : NetworkState.icon
                 font.family: Theme.fontFamily
-                font.pixelSize: Theme.iconSm
+                font.pixelSize: Theme.fontMd
                 color: NetworkState.connected ? Theme.text : Theme.muted
             }
 
@@ -77,33 +80,21 @@ Rectangle {
         // Bluetooth indicator
         Item {
             visible: BluetoothState.available
-            width: 24
-            height: visible ? btCol.implicitHeight : 0
-            anchors.horizontalCenter: parent.horizontalCenter
+            width: visible ? btText.implicitWidth : 0
+            height: 20
+            anchors.verticalCenter: parent.verticalCenter
 
-            Column {
-                id: btCol
-                anchors.horizontalCenter: parent.horizontalCenter
-                spacing: 1
-
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: BluetoothState.icon
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.iconSm
-                    color: BluetoothState.connectedCount > 0
-                        ? Theme.accent
-                        : (BluetoothState.powered ? Theme.text : Theme.muted)
-                }
-
-                Text {
-                    visible: BluetoothState.connectedCount > 0
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: BluetoothState.connectedCount
-                    font.family: Theme.fontFamily
-                    font.pixelSize: 9
-                    color: Theme.accent
-                }
+            Text {
+                id: btText
+                anchors.centerIn: parent
+                text: BluetoothState.connectedCount > 0
+                    ? BluetoothState.icon + " " + BluetoothState.connectedCount
+                    : BluetoothState.icon
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontMd
+                color: BluetoothState.connectedCount > 0
+                    ? Theme.accent
+                    : (BluetoothState.powered ? Theme.text : Theme.muted)
             }
 
             MouseArea {
@@ -115,30 +106,19 @@ Rectangle {
 
         // PipeWire audio indicator (scroll to change volume, click to mute)
         Item {
-            width: 24
-            height: audioCol.implicitHeight
-            anchors.horizontalCenter: parent.horizontalCenter
+            width: audioText.implicitWidth
+            height: 20
+            anchors.verticalCenter: parent.verticalCenter
 
-            Column {
-                id: audioCol
-                anchors.horizontalCenter: parent.horizontalCenter
-                spacing: 1
-
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: AudioState.icon
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.iconSm
-                    color: AudioState.muted ? Theme.muted : Theme.text
-                }
-
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: AudioState.muted ? "M" : AudioState.percent
-                    font.family: Theme.fontFamily
-                    font.pixelSize: 9
-                    color: AudioState.muted ? Theme.muted : Theme.subtext
-                }
+            Text {
+                id: audioText
+                anchors.centerIn: parent
+                text: AudioState.muted
+                    ? AudioState.icon
+                    : AudioState.icon + " " + AudioState.percent + "%"
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontMd
+                color: AudioState.muted ? Theme.muted : Theme.text
             }
 
             MouseArea {
@@ -155,54 +135,26 @@ Rectangle {
         }
 
         // CPU usage indicator
-        Column {
-            anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 1
-
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: "󰍛"
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.iconSm
-                color: SystemMetricsState.cpuPercent >= 80 ? Theme.warning : Theme.subtext
-            }
-
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: SystemMetricsState.cpuPercent
-                font.family: Theme.fontFamily
-                font.pixelSize: 9
-                color: SystemMetricsState.cpuPercent >= 80 ? Theme.warning : Theme.subtext
-            }
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            text: "󰍛 " + SystemMetricsState.cpuPercent + "%"
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontMd
+            color: SystemMetricsState.cpuPercent >= 80 ? Theme.warning : Theme.text
         }
 
         // Battery indicator
-        Column {
+        Text {
             visible: BatteryState.present
-            anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 1
-
-            readonly property color batColor: BatteryState.critical
+            anchors.verticalCenter: parent.verticalCenter
+            text: BatteryState.percent + "% " + BatteryState.icon
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontMd
+            color: BatteryState.critical
                 ? Theme.urgent
                 : (BatteryState.warning
                     ? Theme.warning
                     : (BatteryState.charging ? Theme.green : Theme.text))
-
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: BatteryState.icon
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.iconSm
-                color: parent.batColor
-            }
-
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: BatteryState.percent
-                font.family: Theme.fontFamily
-                font.pixelSize: 9
-                color: parent.batColor
-            }
         }
     }
 }

@@ -15,50 +15,50 @@ PanelWindow {
 
     anchors {
         top: true
-        bottom: true
         left: true
+        right: true
     }
 
-    implicitWidth: Theme.barWidth
-    exclusiveZone: Theme.barWidth
+    implicitHeight: Theme.barHeight
+    exclusiveZone: Theme.barHeight
     color: "transparent"
 
     WlrLayershell.namespace: "quickshell-bar"
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-    // Docked vertical left bar matching Caelestia's framed look
+    // Docked horizontal top bar
     Rectangle {
         anchors.fill: parent
         color: Theme.mantle
 
-        // Subtle right inner divider line
+        // Subtle bottom divider line
         Rectangle {
             anchors {
-                top: parent.top
-                bottom: parent.bottom
+                left: parent.left
                 right: parent.right
+                bottom: parent.bottom
             }
-            width: 1
+            height: 1
             color: Theme.surface0
         }
 
-        // Top zone: dashboard trigger + per-monitor workspaces
-        Column {
-            id: topZone
+        // Left zone: dashboard trigger + per-monitor workspaces
+        Row {
+            id: leftZone
             anchors {
-                top: parent.top
-                horizontalCenter: parent.horizontalCenter
-                topMargin: Theme.padSm
+                left: parent.left
+                verticalCenter: parent.verticalCenter
+                leftMargin: Theme.padSm
             }
             spacing: Theme.padSm
 
-            // Top dashboard button
+            // Dashboard button
             Rectangle {
-                width: 30
-                height: 30
+                width: 28
+                height: 28
                 radius: Theme.radiusPill
-                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.verticalCenter: parent.verticalCenter
                 color: DrawerState.dashboardOpen
                     ? Theme.accent
                     : (dashMouse.containsMouse ? Theme.surface1 : Theme.surface0)
@@ -85,36 +85,36 @@ PanelWindow {
             }
 
             Workspaces {
-                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.verticalCenter: parent.verticalCenter
                 hyprMonitor: barWindow.hyprMonitor
             }
         }
 
-        // Center zone: stacked vertical clock
+        // Center zone: clock
         Clock {
             anchors.centerIn: parent
         }
 
-        // Bottom zone: status pill + session menu button
-        Column {
-            id: bottomZone
+        // Right zone: status pill + session menu button
+        Row {
+            id: rightZone
             anchors {
-                bottom: parent.bottom
-                horizontalCenter: parent.horizontalCenter
-                bottomMargin: Theme.padSm
+                right: parent.right
+                verticalCenter: parent.verticalCenter
+                rightMargin: Theme.padSm
             }
             spacing: Theme.padSm
 
             StatusPill {
-                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.verticalCenter: parent.verticalCenter
             }
 
-            // Bottom session / power menu trigger
+            // Session / power menu trigger
             Rectangle {
-                width: 30
-                height: 30
+                width: 28
+                height: 28
                 radius: Theme.radiusPill
-                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.verticalCenter: parent.verticalCenter
                 color: DrawerState.sessionOpen
                     ? Theme.urgent
                     : (powerMouse.containsMouse ? Theme.surface1 : Theme.surface0)

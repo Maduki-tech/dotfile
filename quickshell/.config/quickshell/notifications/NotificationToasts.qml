@@ -16,7 +16,7 @@ PanelWindow {
     }
 
     margins {
-        top: 14
+        top: Theme.barHeight + 12
         right: 14
     }
 

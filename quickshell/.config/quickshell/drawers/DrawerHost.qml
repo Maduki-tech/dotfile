@@ -59,7 +59,7 @@ PanelWindow {
         anchors {
             horizontalCenter: parent.horizontalCenter
             top: parent.top
-            topMargin: 0
+            topMargin: Theme.barHeight
         }
     }
 

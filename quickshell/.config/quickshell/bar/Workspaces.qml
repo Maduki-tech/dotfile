@@ -7,8 +7,8 @@ Rectangle {
 
     required property var hyprMonitor
 
-    width: 30
-    implicitHeight: wsCol.implicitHeight + Theme.padSm * 2
+    implicitWidth: wsRow.implicitWidth + Theme.padSm * 2
+    height: 28
     radius: Theme.radiusPill
     color: Theme.base
     border.width: 1
@@ -25,8 +25,8 @@ Rectangle {
         }
     }
 
-    Column {
-        id: wsCol
+    Row {
+        id: wsRow
         anchors.centerIn: parent
         spacing: 6
 
@@ -44,10 +44,11 @@ Rectangle {
                 readonly property bool isUrgent: modelData.urgent
 
                 visible: belongsHere && modelData.id > 0
-                width: 22
-                height: visible ? (isActive ? 26 : 14) : 0
+                width: visible ? (isActive ? 28 : 14) : 0
+                height: 20
+                anchors.verticalCenter: parent.verticalCenter
 
-                Behavior on height {
+                Behavior on width {
                     NumberAnimation {
                         duration: Theme.animNormal
                         easing.type: Easing.OutCubic
@@ -56,8 +57,8 @@ Rectangle {
 
                 Rectangle {
                     anchors.centerIn: parent
-                    width: isActive ? 14 : (wsMouse.containsMouse ? 12 : 8)
-                    height: isActive ? 24 : (wsMouse.containsMouse ? 12 : 8)
+                    width: isActive ? 26 : (wsMouse.containsMouse ? 12 : 8)
+                    height: isActive ? 16 : (wsMouse.containsMouse ? 12 : 8)
                     radius: Theme.radiusPill
                     color: isUrgent
                         ? Theme.urgent

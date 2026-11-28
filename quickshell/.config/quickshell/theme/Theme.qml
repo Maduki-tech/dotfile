@@ -34,7 +34,7 @@ QtObject {
     readonly property int iconLg: 20
 
     // Caelestia-inspired geometry
-    readonly property int barWidth: 44
+    readonly property int barHeight: 38
     readonly property int frameThickness: 6
     readonly property int radiusSm: 8
     readonly property int radiusMd: 12

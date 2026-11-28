@@ -12,47 +12,25 @@ Rectangle {
         precision: SystemClock.Minutes
     }
 
-    width: 32
-    height: clockCol.implicitHeight + Theme.padSm * 2
-    radius: Theme.radiusMd
-    color: clockMouse.containsMouse ? Theme.surface0 : "transparent"
+    implicitWidth: clockText.implicitWidth + Theme.padMd * 2
+    height: 28
+    radius: Theme.radiusPill
+    color: clockMouse.containsMouse ? Theme.surface0 : Theme.base
+    border.width: 1
+    border.color: Theme.surface0
 
     Behavior on color {
         ColorAnimation { duration: Theme.animFast }
     }
 
-    Column {
-        id: clockCol
+    Text {
+        id: clockText
         anchors.centerIn: parent
-        spacing: 2
-
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: Qt.formatDateTime(clock.date, root.showDate ? "dd" : "HH")
-            font.family: Theme.fontFamily
-            font.pixelSize: Theme.fontLg
-            font.bold: true
-            color: Theme.text
-        }
-
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: Qt.formatDateTime(clock.date, root.showDate ? "MM" : "mm")
-            font.family: Theme.fontFamily
-            font.pixelSize: Theme.fontLg
-            font.bold: true
-            color: root.showDate ? Theme.accent : Theme.subtext
-        }
-
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: root.showDate
-                ? Qt.formatDateTime(clock.date, "yy")
-                : Qt.formatDateTime(clock.date, "ddd").toUpperCase()
-            font.family: Theme.fontFamily
-            font.pixelSize: 9
-            color: Theme.muted
-        }
+        text: Qt.formatDateTime(clock.date, root.showDate ? "yyyy-MM-dd HH:mm" : "ddd HH:mm")
+        font.family: Theme.fontFamily
+        font.pixelSize: Theme.fontMd
+        font.bold: true
+        color: Theme.text
     }
 
     MouseArea {
