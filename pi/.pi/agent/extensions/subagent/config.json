@@ -1,0 +1,8 @@
+{
+  "worktree": true,
+  "worktreeProvider": "native",
+  "authorityPolicy": {
+    "inspectorOpen": "forbid",
+    "projectOpen": "forbid"
+  }
+}

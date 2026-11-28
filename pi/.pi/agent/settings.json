@@ -1,0 +1,36 @@
+{
+  "collapseChangelog": true,
+  "quietStartup": true,
+  "theme": "catppuccin-macchiato",
+  "defaultProvider": "antigravity",
+  "defaultModel": "gemini-4-neon",
+  "defaultThinkingLevel": "medium",
+  "hideThinkingBlock": true,
+  "markdown": {
+    "mermaid": "final"
+  },
+  "enableInstallTelemetry": false,
+  "defaultProjectTrust": "always",
+  "doubleEscapeAction": "tree",
+  "treeFilterMode": "default",
+  "tuiMode": "fullscreen",
+  "outputPad": 1,
+  "editorPaddingX": 0,
+  "packages": [
+    "npm:@dietrichgebert/ponytail",
+    "npm:@ff-labs/pi-fff",
+    "https://github.com/earendil-works/pi-claude-code",
+    "https://github.com/Maduki-tech/pi-agy"
+  ],
+  "enabledModels": [
+    "claude-code/claude-opus-5-5",
+    "claude-code/claude-fable-5-2",
+    "antigravity/gemini-4-neon"
+  ],
+  "terminal": {
+    "showImages": true
+  },
+  "images": {
+    "blockImages": false
+  }
+}

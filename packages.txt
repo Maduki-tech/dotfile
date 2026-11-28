@@ -1,0 +1,36 @@
+# Core Wayland / Hyprland
+hyprland
+xdg-desktop-portal-hyprland
+hyprpolkitagent
+waybar
+fuzzel
+mako
+grim
+slurp
+wl-clipboard
+brightnessctl
+
+# Audio, network, bluetooth
+pipewire
+pipewire-pulse
+wireplumber
+networkmanager
+bluez
+bluez-utils
+
+# Terminal, editor, browser, CLI essentials
+ghostty
+neovim
+firefox
+git
+stow
+mise
+ripgrep
+fd
+fzf
+jq
+curl
+unzip
+base-devel
+bash-completion
+ttf-jetbrains-mono-nerd
