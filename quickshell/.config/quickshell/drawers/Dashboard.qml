@@ -212,8 +212,14 @@ Item {
 
                     MouseArea {
                         anchors.fill: parent
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: BluetoothState.togglePower()
+                        onClicked: mouse => {
+                            if (mouse.button === Qt.RightButton)
+                                DrawerState.open("bluetooth");
+                            else
+                                BluetoothState.togglePower();
+                        }
                     }
                 }
 
@@ -316,8 +322,14 @@ Item {
 
                     MouseArea {
                         anchors.fill: parent
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: AudioState.toggleMute()
+                        onClicked: mouse => {
+                            if (mouse.button === Qt.RightButton)
+                                DrawerState.open("audio");
+                            else
+                                AudioState.toggleMute();
+                        }
                     }
                 }
             }

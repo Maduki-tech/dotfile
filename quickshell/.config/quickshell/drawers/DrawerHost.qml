@@ -12,6 +12,8 @@ PanelWindow {
         || dashboard.animatingOrOpen
         || agentUsage.animatingOrOpen
         || networkDrawer.animatingOrOpen
+        || bluetoothDrawer.animatingOrOpen
+        || audioDrawer.animatingOrOpen
         || sessionMenu.animatingOrOpen
     color: "transparent"
 
@@ -82,6 +84,28 @@ PanelWindow {
     // Top-right drawer: Wi-Fi, Ethernet, and VPN manager
     NetworkDrawer {
         id: networkDrawer
+        anchors {
+            right: parent.right
+            rightMargin: Theme.padSm
+            top: parent.top
+            topMargin: Theme.barHeight - 1
+        }
+    }
+
+    // Top-right drawer: Bluetooth power, paired devices, and discovery
+    BluetoothDrawer {
+        id: bluetoothDrawer
+        anchors {
+            right: parent.right
+            rightMargin: Theme.padSm
+            top: parent.top
+            topMargin: Theme.barHeight - 1
+        }
+    }
+
+    // Top-right drawer: PipeWire output, input, and per-app sound controls
+    AudioDrawer {
+        id: audioDrawer
         anchors {
             right: parent.right
             rightMargin: Theme.padSm

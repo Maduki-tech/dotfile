@@ -55,6 +55,21 @@ ShellRoot {
     }
 
     IpcHandler {
+        target: "bluetooth"
+        function toggle(): void { DrawerState.toggle("bluetooth"); }
+        function open(): void { DrawerState.open("bluetooth"); }
+        function close(): void { DrawerState.close(); }
+        function scan(): void { BluetoothState.toggleDiscovering(); }
+    }
+
+    IpcHandler {
+        target: "audio"
+        function toggle(): void { DrawerState.toggle("audio"); }
+        function open(): void { DrawerState.open("audio"); }
+        function close(): void { DrawerState.close(); }
+    }
+
+    IpcHandler {
         target: "session"
         function toggle(): void { DrawerState.toggle("session"); }
         function open(): void { DrawerState.open("session"); }

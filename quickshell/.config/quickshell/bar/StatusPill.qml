@@ -57,19 +57,25 @@ Rectangle {
                     : BluetoothState.icon
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontMd
-                color: BluetoothState.connectedCount > 0
+                color: DrawerState.bluetoothOpen || BluetoothState.connectedCount > 0
                     ? Theme.accent
                     : (BluetoothState.powered ? Theme.text : Theme.muted)
             }
 
             MouseArea {
                 anchors.fill: parent
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
                 cursorShape: Qt.PointingHandCursor
-                onClicked: DrawerState.toggle("dashboard")
+                onClicked: mouse => {
+                    if (mouse.button === Qt.RightButton)
+                        BluetoothState.togglePower();
+                    else
+                        DrawerState.toggle("bluetooth");
+                }
             }
         }
 
-        // PipeWire audio indicator (scroll to change volume, click to mute)
+        // PipeWire audio indicator (click for sound popup, right-click to mute, scroll for volume)
         Item {
             width: audioText.implicitWidth
             height: 20
@@ -83,13 +89,21 @@ Rectangle {
                     : AudioState.icon + " " + AudioState.percent + "%"
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontMd
-                color: AudioState.muted ? Theme.muted : Theme.text
+                color: DrawerState.audioOpen
+                    ? Theme.accent
+                    : (AudioState.muted ? Theme.muted : Theme.text)
             }
 
             MouseArea {
                 anchors.fill: parent
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
                 cursorShape: Qt.PointingHandCursor
-                onClicked: AudioState.toggleMute()
+                onClicked: mouse => {
+                    if (mouse.button === Qt.RightButton)
+                        AudioState.toggleMute();
+                    else
+                        DrawerState.toggle("audio");
+                }
                 onWheel: wheel => {
                     if (wheel.angleDelta.y > 0)
                         AudioState.stepVolume(0.05);

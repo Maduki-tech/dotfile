@@ -1,14 +1,66 @@
 pragma Singleton
 import QtQuick
 import Quickshell
-import Quickshell.Io
+import Quickshell.Bluetooth
 
 Singleton {
     id: root
 
-    property bool available: false
-    property bool powered: false
-    property int connectedCount: 0
+    readonly property var adapter: Bluetooth.defaultAdapter
+    readonly property bool available: adapter !== null && adapter !== undefined
+    readonly property bool powered: available && adapter.enabled
+    readonly property bool discovering: available && adapter.discovering
+    readonly property bool discoverable: available && adapter.discoverable
+
+    readonly property var allDevices: {
+        if (!available || !Bluetooth.devices)
+            return [];
+        const vals = Bluetooth.devices.values;
+        return vals ? vals : [];
+    }
+
+    readonly property var connectedDevices: {
+        const out = [];
+        for (let i = 0; i < allDevices.length; i++) {
+            const d = allDevices[i];
+            if (d && (d.connected || d.state === BluetoothDeviceState.Connecting || d.state === BluetoothDeviceState.Disconnecting))
+                out.push(d);
+        }
+        return out;
+    }
+
+    readonly property var pairedDevices: {
+        const out = [];
+        for (let i = 0; i < allDevices.length; i++) {
+            const d = allDevices[i];
+            if (d && (d.paired || d.bonded) && !d.connected && d.state !== BluetoothDeviceState.Connecting && d.state !== BluetoothDeviceState.Disconnecting)
+                out.push(d);
+        }
+        return out;
+    }
+
+    readonly property var availableDevices: {
+        const out = [];
+        for (let i = 0; i < allDevices.length; i++) {
+            const d = allDevices[i];
+            if (!d || d.paired || d.bonded || d.connected)
+                continue;
+            const label = (d.name || d.deviceName || "").trim();
+            if (label === "" || label === d.address)
+                continue;
+            out.push(d);
+        }
+        return out;
+    }
+
+    readonly property int connectedCount: {
+        let count = 0;
+        for (let i = 0; i < allDevices.length; i++) {
+            if (allDevices[i] && allDevices[i].connected)
+                count++;
+        }
+        return count;
+    }
 
     readonly property string icon: {
         if (!available) return "";
@@ -20,60 +72,69 @@ Singleton {
     readonly property string label: {
         if (!available) return "Unavailable";
         if (!powered) return "Off";
+        if (connectedCount === 1) {
+            for (let i = 0; i < allDevices.length; i++) {
+                if (allDevices[i] && allDevices[i].connected)
+                    return deviceLabel(allDevices[i]);
+            }
+        }
         if (connectedCount > 0) return connectedCount + " connected";
         return "On";
     }
 
+    function deviceLabel(dev): string {
+        if (!dev) return "Unknown";
+        return dev.name || dev.deviceName || dev.address || "Unknown";
+    }
+
+    function deviceIcon(iconName: string): string {
+        const name = (iconName || "").toLowerCase();
+        if (name.indexOf("headset") !== -1) return "󰋎";
+        if (name.indexOf("headphone") !== -1) return "󰋋";
+        if (name.indexOf("audio") !== -1 || name.indexOf("speaker") !== -1) return "󰓃";
+        if (name.indexOf("keyboard") !== -1) return "󰌌";
+        if (name.indexOf("mouse") !== -1) return "󰍽";
+        if (name.indexOf("gaming") !== -1 || name.indexOf("joystick") !== -1) return "󰊗";
+        if (name.indexOf("phone") !== -1) return "󰏲";
+        if (name.indexOf("computer") !== -1 || name.indexOf("laptop") !== -1) return "󰌢";
+        if (name.indexOf("watch") !== -1) return "󰖉";
+        return "";
+    }
+
     function refresh(): void {
-        if (!pollProc.running)
-            pollProc.running = true;
+        // Native Quickshell.Bluetooth is reactive; nothing to poll.
     }
 
     function togglePower(): void {
         if (!available) return;
-        const next = powered ? "off" : "on";
-        powered = !powered;
-        toggleProc.command = ["bluetoothctl", "power", next];
-        toggleProc.running = true;
+        adapter.enabled = !adapter.enabled;
     }
 
-    Process {
-        id: pollProc
-        command: [
-            "sh",
-            "-c",
-            "info=$(bluetoothctl show 2>/dev/null); "
-            + "if [ -z \"$info\" ]; then echo 'NONE'; exit 0; fi; "
-            + "pwr=$(printf '%s\\n' \"$info\" | awk '/Powered:/ {print $2; exit}'); "
-            + "cnt=$(bluetoothctl devices Connected 2>/dev/null | wc -l); "
-            + "printf '%s\\n%s\\n' \"$pwr\" \"$cnt\""
-        ]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const lines = text.trim().split("\n");
-                if ((lines[0] || "") === "NONE" || lines[0] === "") {
-                    root.available = false;
-                    root.powered = false;
-                    root.connectedCount = 0;
-                    return;
-                }
-                root.available = true;
-                root.powered = lines[0].trim() === "yes";
-                root.connectedCount = parseInt((lines[1] || "0").trim(), 10) || 0;
-            }
-        }
+    function setDiscovering(active: bool): void {
+        if (!available || !powered) return;
+        adapter.discovering = active;
     }
 
-    Process {
-        id: toggleProc
-        onExited: root.refresh()
+    function toggleDiscovering(): void {
+        if (!available || !powered) return;
+        adapter.discovering = !adapter.discovering;
     }
 
-    Timer {
-        interval: 6000
-        running: true
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: root.refresh()
+    function connectDevice(dev): void {
+        if (!dev) return;
+        if (!dev.paired && !dev.bonded)
+            dev.pair();
+        else
+            dev.connect();
+    }
+
+    function disconnectDevice(dev): void {
+        if (!dev) return;
+        dev.disconnect();
+    }
+
+    function forgetDevice(dev): void {
+        if (!dev) return;
+        dev.forget();
     }
 }
