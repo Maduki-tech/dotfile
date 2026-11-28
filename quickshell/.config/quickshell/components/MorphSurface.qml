@@ -11,7 +11,7 @@ Item {
     property real bodyHeight: 0
     property real cornerRadius: Theme.radiusMorph
     property real filletRadius: Theme.filletRadius
-    property color fillColor: Theme.mantle
+    property color fillColor: Theme.barBg
     property color borderColor: Theme.morphBorder
     property real borderWidth: 1.5
 

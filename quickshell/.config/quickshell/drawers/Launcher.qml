@@ -308,7 +308,7 @@ Item {
         scale: 0.94 + 0.06 * root.morphProgress
         opacity: Math.min(1, root.morphProgress * 1.35)
         radius: Math.round(Theme.radiusMorph + 12 * (1 - root.morphProgress))
-        color: Theme.base
+        color: Theme.barPillBg
         border.width: 1.5
         border.color: Theme.morphBorder
         clip: true
@@ -701,7 +701,7 @@ Item {
                 bottom: parent.bottom
             }
             height: 36
-            color: Theme.mantle
+            color: Theme.barBg
 
             Rectangle {
                 anchors {

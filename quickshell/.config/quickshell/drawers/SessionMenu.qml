@@ -50,7 +50,7 @@ Item {
         bodyHeight: root.currentHeight
         cornerRadius: Theme.radiusMorph
         filletRadius: Theme.filletRadius
-        fillColor: Theme.mantle
+        fillColor: Theme.barBg
         borderColor: Theme.morphBorder
     }
 

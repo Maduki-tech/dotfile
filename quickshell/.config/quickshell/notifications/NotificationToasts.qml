@@ -100,7 +100,7 @@ PanelWindow {
                         bodyHeight: card.currentHeight
                         cornerRadius: Theme.radiusLg
                         filletRadius: card.fillet
-                        fillColor: Theme.mantle
+                        fillColor: Theme.barBg
                         borderColor: card.critical ? Theme.morphBorderUrgent : Theme.morphBorder
                     }
 
