@@ -13,7 +13,7 @@ Item {
 
     onIsOpenChanged: {
         if (isOpen)
-            AgentUsageState.refreshIfStale(60000);
+            AgentUsageState.refreshIfStale(600000);
     }
 
     Behavior on morphProgress {

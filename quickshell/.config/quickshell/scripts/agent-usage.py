@@ -8,6 +8,7 @@ import json
 import os
 import shutil
 import subprocess
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
@@ -44,15 +45,91 @@ def format_reset_in(ts: str | None) -> str:
     return "<1m"
 
 
+CLAUDE_CACHE_TTL_S = 900
+CLAUDE_MIN_BACKOFF_S = 300
+
+
+def _claude_cache_path() -> Path:
+    base = Path(os.environ.get("XDG_CACHE_HOME") or (Path.home() / ".cache"))
+    return base / "quickshell" / "claude-usage.json"
+
+
+def _load_claude_cache() -> dict[str, Any]:
+    path = _claude_cache_path()
+    try:
+        if path.exists():
+            obj = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(obj, dict):
+                return obj
+    except Exception:
+        pass
+    return {}
+
+
+def _save_claude_cache(payload: dict[str, Any]) -> None:
+    path = _claude_cache_path()
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(payload), encoding="utf-8")
+        tmp.replace(path)
+    except Exception:
+        pass
+
+
+def _parse_claude_buckets(data: dict[str, Any]) -> list[dict[str, Any]]:
+    buckets: list[dict[str, Any]] = []
+    five_hour = data.get("five_hour")
+    if isinstance(five_hour, dict) and five_hour.get("utilization") is not None:
+        used = max(0, min(100, round(float(five_hour["utilization"]))))
+        buckets.append(
+            {
+                "label": "5h session",
+                "usedPercent": used,
+                "remainingPercent": 100 - used,
+                "resetIn": format_reset_in(five_hour.get("resets_at")),
+            }
+        )
+
+    seven_day = data.get("seven_day")
+    if isinstance(seven_day, dict) and seven_day.get("utilization") is not None:
+        used = max(0, min(100, round(float(seven_day["utilization"]))))
+        buckets.append(
+            {
+                "label": "7d weekly",
+                "usedPercent": used,
+                "remainingPercent": 100 - used,
+                "resetIn": format_reset_in(seven_day.get("resets_at")),
+            }
+        )
+    return buckets
+
+
 def fetch_claude() -> dict[str, Any]:
     creds_path = Path.home() / ".claude" / ".credentials.json"
     if not creds_path.exists():
-        return {"available": False, "error": "Not signed in"}
+        return {"available": False, "error": "Not signed in", "buckets": []}
+
+    cache = _load_claude_cache()
+    cached_data = cache.get("data") if isinstance(cache.get("data"), dict) else None
+    fetched_at = float(cache.get("fetchedAt") or 0)
+    retry_after = float(cache.get("retryAfter") or 0)
+    now = time.time()
+
+    if cached_data is not None and (now - fetched_at) < CLAUDE_CACHE_TTL_S:
+        return {"available": True, "error": "", "buckets": _parse_claude_buckets(cached_data)}
+
+    if now < retry_after:
+        if cached_data is not None:
+            return {"available": True, "error": "", "buckets": _parse_claude_buckets(cached_data)}
+        wait_min = max(1, int((retry_after - now + 59) // 60))
+        return {"available": False, "error": f"Rate limited (retry in {wait_min}m)", "buckets": []}
+
     try:
         creds = json.loads(creds_path.read_text(encoding="utf-8"))
         token = creds.get("claudeAiOauth", {}).get("accessToken")
         if not token:
-            return {"available": False, "error": "No OAuth token"}
+            return {"available": False, "error": "No OAuth token", "buckets": []}
 
         req = urllib.request.Request(
             "https://api.anthropic.com/api/oauth/usage",
@@ -65,35 +142,33 @@ def fetch_claude() -> dict[str, Any]:
         with urllib.request.urlopen(req, timeout=8) as resp:
             data = json.loads(resp.read().decode("utf-8"))
 
-        buckets: list[dict[str, Any]] = []
-        five_hour = data.get("five_hour")
-        if isinstance(five_hour, dict) and five_hour.get("utilization") is not None:
-            used = max(0, min(100, round(float(five_hour["utilization"]))))
-            buckets.append(
-                {
-                    "label": "5h session",
-                    "usedPercent": used,
-                    "remainingPercent": 100 - used,
-                    "resetIn": format_reset_in(five_hour.get("resets_at")),
-                }
-            )
-
-        seven_day = data.get("seven_day")
-        if isinstance(seven_day, dict) and seven_day.get("utilization") is not None:
-            used = max(0, min(100, round(float(seven_day["utilization"]))))
-            buckets.append(
-                {
-                    "label": "7d weekly",
-                    "usedPercent": used,
-                    "remainingPercent": 100 - used,
-                    "resetIn": format_reset_in(seven_day.get("resets_at")),
-                }
-            )
-
-        return {"available": True, "error": "", "buckets": buckets}
+        _save_claude_cache({"fetchedAt": now, "retryAfter": 0, "data": data})
+        return {"available": True, "error": "", "buckets": _parse_claude_buckets(data)}
     except urllib.error.HTTPError as exc:
+        if exc.code == 429:
+            retry_hdr = 0
+            try:
+                raw_ra = exc.headers.get("Retry-After") if exc.headers else None
+                if raw_ra:
+                    retry_hdr = int(float(raw_ra))
+            except ValueError:
+                retry_hdr = 0
+            backoff = max(retry_hdr, CLAUDE_MIN_BACKOFF_S)
+            _save_claude_cache(
+                {
+                    "fetchedAt": fetched_at,
+                    "retryAfter": now + backoff,
+                    "data": cached_data,
+                }
+            )
+            if cached_data is not None:
+                return {"available": True, "error": "", "buckets": _parse_claude_buckets(cached_data)}
+            wait_min = max(1, int((backoff + 59) // 60))
+            return {"available": False, "error": f"Rate limited (retry in {wait_min}m)", "buckets": []}
         return {"available": False, "error": f"HTTP {exc.code}", "buckets": []}
     except Exception as exc:
+        if cached_data is not None:
+            return {"available": True, "error": "", "buckets": _parse_claude_buckets(cached_data)}
         return {"available": False, "error": str(exc)[:80], "buckets": []}
 
 
