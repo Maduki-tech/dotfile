@@ -2,13 +2,31 @@ import QtQuick
 import Quickshell
 import "../theme"
 import "../state"
+import "../components"
 
 Item {
     id: root
 
-    visible: DrawerState.dashboardOpen
-    width: 440
-    height: contentCol.implicitHeight + Theme.padLg * 2
+    readonly property bool isOpen: DrawerState.dashboardOpen
+    property real morphProgress: isOpen ? 1 : 0
+    readonly property bool animatingOrOpen: isOpen || morphProgress > 0.005
+
+    Behavior on morphProgress {
+        NumberAnimation {
+            duration: root.isOpen ? Theme.animMorph : Theme.animMorphClose
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.morphCurve
+        }
+    }
+
+    readonly property real targetWidth: 440
+    readonly property real targetHeight: contentCol.implicitHeight + Theme.padLg * 2
+    readonly property real currentWidth: targetWidth * (0.52 + 0.48 * morphProgress)
+    readonly property real currentHeight: targetHeight * morphProgress
+
+    visible: animatingOrOpen
+    width: targetWidth + Theme.filletRadius * 2
+    height: Math.max(1, currentHeight)
 
     SystemClock {
         id: dayClock
@@ -30,25 +48,26 @@ Item {
         return cells;
     }
 
-    Rectangle {
-        width: parent.width
-        height: parent.height
-        y: root.visible ? 0 : -24
-        opacity: root.visible ? 1 : 0
-        color: Theme.base
-        topLeftRadius: 0
-        topRightRadius: 0
-        bottomLeftRadius: Theme.radiusLg
-        bottomRightRadius: Theme.radiusLg
-        border.width: 1
-        border.color: Theme.surface1
+    MorphSurface {
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: 0
+        width: root.currentWidth + Theme.filletRadius * 2
+        height: Math.max(1, root.currentHeight)
+        edge: "top"
+        bodyWidth: root.currentWidth
+        bodyHeight: root.currentHeight
+        cornerRadius: Theme.radiusMorph
+        filletRadius: Theme.filletRadius
+        fillColor: Theme.mantle
+        borderColor: Theme.morphBorder
+    }
 
-        Behavior on y {
-            NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic }
-        }
-        Behavior on opacity {
-            NumberAnimation { duration: Theme.animFast }
-        }
+    Item {
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: 0
+        width: root.currentWidth
+        height: root.currentHeight
+        clip: true
 
         MouseArea {
             anchors.fill: parent
@@ -57,12 +76,13 @@ Item {
         Column {
             id: contentCol
             anchors {
-                left: parent.left
-                right: parent.right
-                top: parent.top
-                margins: Theme.padLg
+                horizontalCenter: parent.horizontalCenter
+                bottom: parent.bottom
+                bottomMargin: Theme.padLg
             }
+            width: root.targetWidth - Theme.padLg * 2
             spacing: Theme.padMd
+            opacity: Math.min(1, root.morphProgress * 1.45)
 
             // Header row
             Row {
@@ -136,8 +156,7 @@ Item {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: mouse => {
                             if (mouse.button === Qt.RightButton) {
-                                DrawerState.close();
-                                NetworkState.openTui();
+                                DrawerState.open("network");
                             } else {
                                 NetworkState.toggleWifi();
                             }
@@ -308,7 +327,7 @@ Item {
                 width: parent.width
                 height: 36
                 radius: Theme.radiusPill
-                color: Theme.mantle
+                color: Theme.base
 
                 Row {
                     anchors {
@@ -374,7 +393,7 @@ Item {
                 width: parent.width
                 height: 36
                 radius: Theme.radiusPill
-                color: Theme.mantle
+                color: Theme.base
 
                 Row {
                     anchors {
@@ -438,7 +457,7 @@ Item {
                 width: parent.width
                 height: 36
                 radius: Theme.radiusMd
-                color: Theme.mantle
+                color: Theme.base
 
                 Row {
                     anchors.centerIn: parent
@@ -473,7 +492,7 @@ Item {
                 width: parent.width
                 height: calCol.implicitHeight + Theme.padMd * 2
                 radius: Theme.radiusMd
-                color: Theme.mantle
+                color: Theme.base
 
                 Column {
                     id: calCol

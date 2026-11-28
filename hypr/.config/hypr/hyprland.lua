@@ -1,10 +1,12 @@
 -- Standalone Hyprland Lua configuration for plain Arch Linux (Hyprland 0.57+)
 
-local terminal = "ghostty"
-local launcher = "fuzzel"
-local browser  = "google-chrome-stable"
-local herdr    = "herdr-app"
-local mod      = "SUPER"
+local terminal    = "ghostty"
+local launcher    = "qs ipc call launcher toggle"
+local dashboard   = "qs ipc call dashboard toggle"
+local sessionMenu = "qs ipc call session toggle"
+local browser     = "google-chrome-stable"
+local herdr       = "herdr-app"
+local mod         = "SUPER"
 
 -- Monitors
 hl.monitor({ output = "eDP-1", mode = "2944x1840@90.00Hz", position = "0x0",    scale = 2 })
@@ -25,8 +27,7 @@ hl.env("TERMINAL", terminal)
 -- Autostart
 hl.on("hyprland.start", function()
     hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
-    hl.exec_cmd("waybar")
-    hl.exec_cmd("mako")
+    hl.exec_cmd("qs")
     hl.exec_cmd("systemctl --user start hyprpolkitagent")
 end)
 
@@ -102,12 +103,19 @@ hl.window_rule({
 -- Core bindings
 hl.bind(mod .. " + Return",    hl.dsp.exec_cmd(terminal))
 hl.bind(mod .. " + Space",     hl.dsp.exec_cmd(launcher))
+hl.bind(mod .. " + D",         hl.dsp.exec_cmd(dashboard))
+hl.bind(mod .. " + Escape",    hl.dsp.exec_cmd(sessionMenu))
 hl.bind(mod .. " + A",         hl.dsp.exec_cmd(herdr))
 hl.bind(mod .. " + B",         hl.dsp.exec_cmd(browser))
 hl.bind(mod .. " + Q",         hl.dsp.window.close())
 hl.bind(mod .. " + F",         hl.dsp.window.fullscreen({ mode = 0 }))
-hl.bind(mod .. " + V",         hl.dsp.window.float({ action = "toggle" }))
+hl.bind(mod .. " + T",         hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mod .. " + SHIFT + E", hl.dsp.exit())
+
+-- Universal copy / paste / cut (works in terminals and GUI apps)
+hl.bind(mod .. " + C", hl.dsp.send_shortcut({ mods = "CTRL",  key = "Insert" }))
+hl.bind(mod .. " + V", hl.dsp.send_shortcut({ mods = "SHIFT", key = "Insert" }))
+hl.bind(mod .. " + X", hl.dsp.send_shortcut({ mods = "CTRL",  key = "X" }))
 
 -- Focus movement
 hl.bind(mod .. " + h",     hl.dsp.focus({ direction = "left" }))
@@ -143,9 +151,22 @@ hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd("wpctl set-volume -l 1.5 @DEFAU
 hl.bind("XF86AudioLowerVolume",  hl.dsp.exec_cmd("wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%-"), { locked = true, repeating = true })
 hl.bind("XF86AudioMute",         hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),       { locked = true })
 hl.bind("XF86AudioMicMute",      hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),     { locked = true })
-hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("brightnessctl set 5%+"),                            { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl set 5%-"),                            { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("brightnessctl set 5%+ && qs ipc call osd refreshBrightness"),   { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl set 5%- && qs ipc call osd refreshBrightness"),   { locked = true, repeating = true })
 
 -- Laptop lid switch (clamshell mode when external monitor is connected)
 hl.bind("switch:on:Lid Switch",  hl.dsp.exec_cmd("~/.config/hypr/scripts/laptop-display.sh off"), { locked = true })
 hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd("~/.config/hypr/scripts/laptop-display.sh on"),  { locked = true })
+
+-- Optional local bindings (Superwhisper managed shortcuts and AltGr push-to-talk)
+local home = os.getenv("HOME")
+for _, file in ipairs({
+    home .. "/.config/hypr/bindings.lua",
+    home .. "/.config/hypr/superwhisper-altgr.lua",
+}) do
+    local f = io.open(file, "r")
+    if f then
+        f:close()
+        dofile(file)
+    end
+end

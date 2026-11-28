@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Wayland
 import "../theme"
 import "../state"
+import "../components"
 
 PanelWindow {
     id: notifWindow
@@ -16,12 +17,12 @@ PanelWindow {
     }
 
     margins {
-        top: Theme.barHeight + 12
-        right: 14
+        top: Theme.barHeight + 4
+        right: 0
     }
 
-    implicitWidth: 340
-    implicitHeight: toastCol.implicitHeight + 4
+    implicitWidth: 344
+    implicitHeight: Math.max(1, toastCol.implicitHeight + 4)
     exclusionMode: ExclusionMode.Ignore
 
     WlrLayershell.namespace: "quickshell-notifications"
@@ -31,12 +32,12 @@ PanelWindow {
     Column {
         id: toastCol
         width: parent.width
-        spacing: Theme.padSm
+        spacing: -6
 
         Repeater {
             model: NotificationState.activeModel
 
-            Rectangle {
+            Item {
                 id: card
                 required property int notifId
                 required property string summary
@@ -46,117 +47,188 @@ PanelWindow {
                 required property bool critical
                 required property int timeoutMs
 
-                width: toastCol.width
-                height: cardCol.implicitHeight + Theme.padMd * 2
-                radius: Theme.radiusMd
-                color: Theme.base
-                border.width: card.critical ? 2 : 1
-                border.color: card.critical ? Theme.urgent : Theme.accent
+                property bool closing: false
+                property real morphProgress: 0
 
-                Timer {
-                    running: !card.critical && card.timeoutMs > 0
-                    interval: card.timeoutMs > 0 ? card.timeoutMs : 5000
-                    onTriggered: NotificationState.dismiss(card.notifId)
+                Component.onCompleted: morphProgress = 1
+
+                Behavior on morphProgress {
+                    NumberAnimation {
+                        duration: card.closing ? Theme.animMorphClose : Theme.animMorph
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Theme.morphCurve
+                    }
                 }
 
-                Column {
-                    id: cardCol
-                    anchors {
-                        left: parent.left
-                        right: parent.right
-                        top: parent.top
-                        margins: Theme.padMd
+                function startDismiss(): void {
+                    if (closing) return;
+                    closing = true;
+                    morphProgress = 0;
+                }
+
+                onMorphProgressChanged: {
+                    if (closing && morphProgress <= 0.01)
+                        NotificationState.dismiss(card.notifId);
+                }
+
+                readonly property real fillet: 20
+                readonly property real targetWidth: toastCol.width
+                readonly property real targetHeight: cardCol.implicitHeight + Theme.padMd * 2
+                readonly property real currentWidth: targetWidth * morphProgress
+                readonly property real currentHeight: targetHeight * (0.65 + 0.35 * morphProgress)
+
+                width: toastCol.width
+                height: (currentHeight + fillet * 2) * Math.min(1, morphProgress * 1.8)
+                clip: false
+
+                Timer {
+                    running: !card.critical && card.timeoutMs > 0 && !card.closing
+                    interval: card.timeoutMs > 0 ? card.timeoutMs : 5000
+                    onTriggered: card.startDismiss()
+                }
+
+                Item {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.max(1, card.currentWidth)
+                    height: card.currentHeight + card.fillet * 2
+
+                    MorphSurface {
+                        anchors.fill: parent
+                        edge: "right"
+                        bodyWidth: card.currentWidth
+                        bodyHeight: card.currentHeight
+                        cornerRadius: Theme.radiusLg
+                        filletRadius: card.fillet
+                        fillColor: Theme.mantle
+                        borderColor: card.critical ? Theme.morphBorderUrgent : Theme.morphBorder
                     }
-                    spacing: 4
 
-                    Row {
-                        width: parent.width
-                        spacing: Theme.padSm
+                    Item {
+                        x: 0
+                        y: card.fillet
+                        width: card.currentWidth
+                        height: card.currentHeight
+                        clip: true
 
-                        Item {
-                            width: 16
-                            height: 16
-                            anchors.verticalCenter: parent.verticalCenter
+                        // Left accent stripe
+                        Rectangle {
+                            anchors {
+                                left: parent.left
+                                top: parent.top
+                                bottom: parent.bottom
+                                leftMargin: 6
+                                topMargin: 10
+                                bottomMargin: 10
+                            }
+                            width: 3
+                            radius: Theme.radiusPill
+                            color: card.critical ? Theme.urgent : Theme.accent
+                            opacity: Math.min(1, card.morphProgress * 1.6)
+                        }
 
-                            Image {
-                                id: iconImg
-                                anchors.fill: parent
-                                source: card.appIcon !== "" ? Quickshell.iconPath(card.appIcon, true) : ""
-                                sourceSize.width: 16
-                                sourceSize.height: 16
-                                smooth: true
-                                visible: status === Image.Ready
+                        Column {
+                            id: cardCol
+                            anchors {
+                                left: parent.left
+                                top: parent.top
+                                leftMargin: Theme.padMd + 6
+                                topMargin: Theme.padMd
+                            }
+                            width: card.targetWidth - Theme.padMd * 2 - 6
+                            spacing: 4
+                            opacity: Math.min(1, card.morphProgress * 1.6)
+
+                            Row {
+                                width: parent.width
+                                spacing: Theme.padSm
+
+                                Item {
+                                    width: 16
+                                    height: 16
+                                    anchors.verticalCenter: parent.verticalCenter
+
+                                    Image {
+                                        id: iconImg
+                                        anchors.fill: parent
+                                        source: card.appIcon !== "" ? Quickshell.iconPath(card.appIcon, true) : ""
+                                        sourceSize.width: 16
+                                        sourceSize.height: 16
+                                        smooth: true
+                                        visible: status === Image.Ready
+                                    }
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        visible: !iconImg.visible
+                                        text: card.critical ? "" : "󰂚"
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: Theme.iconSm
+                                        color: card.critical ? Theme.urgent : Theme.accent
+                                    }
+                                }
+
+                                Text {
+                                    width: parent.width - 28
+                                    elide: Text.ElideRight
+                                    text: card.appName
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Theme.fontXs
+                                    color: Theme.muted
+                                }
                             }
 
                             Text {
-                                anchors.centerIn: parent
-                                visible: !iconImg.visible
-                                text: card.critical ? "" : "󰂚"
+                                visible: card.summary !== ""
+                                width: parent.width
+                                wrapMode: Text.WordWrap
+                                text: card.summary
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Theme.iconSm
-                                color: card.critical ? Theme.urgent : Theme.accent
+                                font.pixelSize: Theme.fontMd
+                                font.bold: true
+                                color: Theme.text
+                            }
+
+                            Text {
+                                visible: card.body !== ""
+                                width: parent.width
+                                wrapMode: Text.WordWrap
+                                maximumLineCount: 4
+                                elide: Text.ElideRight
+                                text: card.body
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontSm
+                                color: Theme.subtext
                             }
                         }
 
-                        Text {
-                            width: parent.width - 28
-                            elide: Text.ElideRight
-                            text: card.appName
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontXs
-                            color: Theme.muted
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: card.startDismiss()
                         }
-                    }
 
-                    Text {
-                        visible: card.summary !== ""
-                        width: parent.width
-                        wrapMode: Text.WordWrap
-                        text: card.summary
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontMd
-                        font.bold: true
-                        color: Theme.text
-                    }
+                        Rectangle {
+                            id: progressBar
+                            visible: !card.critical && card.timeoutMs > 0
+                            anchors {
+                                left: parent.left
+                                bottom: parent.bottom
+                                leftMargin: 12
+                                bottomMargin: 2
+                            }
+                            height: 2
+                            radius: Theme.radiusPill
+                            color: Theme.accent
+                            width: card.targetWidth - 18
 
-                    Text {
-                        visible: card.body !== ""
-                        width: parent.width
-                        wrapMode: Text.WordWrap
-                        maximumLineCount: 4
-                        elide: Text.ElideRight
-                        text: card.body
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSm
-                        color: Theme.subtext
-                    }
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: NotificationState.dismiss(card.notifId)
-                }
-
-                Rectangle {
-                    id: progressBar
-                    visible: !card.critical && card.timeoutMs > 0
-                    anchors {
-                        left: parent.left
-                        bottom: parent.bottom
-                        leftMargin: 6
-                        bottomMargin: 2
-                    }
-                    height: 2
-                    radius: Theme.radiusPill
-                    color: Theme.accent
-                    width: parent.width - 12
-
-                    NumberAnimation on width {
-                        running: progressBar.visible
-                        from: card.width - 12
-                        to: 0
-                        duration: card.timeoutMs > 0 ? card.timeoutMs : 5000
+                            NumberAnimation on width {
+                                running: progressBar.visible
+                                from: card.targetWidth - 18
+                                to: 0
+                                duration: card.timeoutMs > 0 ? card.timeoutMs : 5000
+                            }
+                        }
                     }
                 }
             }

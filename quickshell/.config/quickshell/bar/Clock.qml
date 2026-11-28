@@ -26,7 +26,7 @@ Rectangle {
     Text {
         id: clockText
         anchors.centerIn: parent
-        text: Qt.formatDateTime(clock.date, root.showDate ? "yyyy-MM-dd HH:mm" : "ddd HH:mm")
+        text: Qt.formatDateTime(clock.date, root.showDate ? "dd.MM.yyyy HH:mm" : "ddd HH:mm")
         font.family: Theme.fontFamily
         font.pixelSize: Theme.fontMd
         font.bold: true

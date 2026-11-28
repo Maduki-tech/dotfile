@@ -4,12 +4,14 @@ import QtQuick
 QtObject {
     id: root
 
-    // Single-active-drawer invariant: "", "launcher", "dashboard", or "session"
+    // Single-active-drawer invariant: "", "launcher", "dashboard", "agentUsage", "network", or "session"
     property string activeDrawer: ""
 
     readonly property bool isOpen: activeDrawer !== ""
     readonly property bool launcherOpen: activeDrawer === "launcher"
     readonly property bool dashboardOpen: activeDrawer === "dashboard"
+    readonly property bool agentUsageOpen: activeDrawer === "agentUsage"
+    readonly property bool networkOpen: activeDrawer === "network"
     readonly property bool sessionOpen: activeDrawer === "session"
 
     function open(name: string): void {

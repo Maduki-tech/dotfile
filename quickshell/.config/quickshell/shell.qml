@@ -39,6 +39,22 @@ ShellRoot {
     }
 
     IpcHandler {
+        target: "agentUsage"
+        function toggle(): void { DrawerState.toggle("agentUsage"); }
+        function open(): void { DrawerState.open("agentUsage"); }
+        function close(): void { DrawerState.close(); }
+        function refresh(): void { AgentUsageState.refresh(); }
+    }
+
+    IpcHandler {
+        target: "network"
+        function toggle(): void { DrawerState.toggle("network"); }
+        function open(): void { DrawerState.open("network"); }
+        function close(): void { DrawerState.close(); }
+        function rescan(): void { NetworkState.rescan(); }
+    }
+
+    IpcHandler {
         target: "session"
         function toggle(): void { DrawerState.toggle("session"); }
         function open(): void { DrawerState.open("session"); }

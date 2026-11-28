@@ -1,201 +1,653 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
+import Quickshell.Hyprland
 import "../theme"
 import "../state"
 
 Item {
     id: root
 
-    visible: DrawerState.launcherOpen
-    width: 560
-    height: 440
+    readonly property bool isOpen: DrawerState.launcherOpen
+    property real morphProgress: isOpen ? 1 : 0
+    readonly property bool animatingOrOpen: isOpen || morphProgress > 0.005
+
+    Behavior on morphProgress {
+        NumberAnimation {
+            duration: root.isOpen ? Theme.animMorph : Theme.animMorphClose
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.morphCurve
+        }
+    }
+
+    visible: animatingOrOpen
+    width: 680
+    height: 468
 
     property string query: ""
     property int selectedIndex: 0
 
-    readonly property var filteredApps: {
-        const all = DesktopEntries.applications.values || [];
-        const q = query.trim().toLowerCase();
-        const scored = [];
+    Process {
+        id: actionProc
+    }
 
-        for (let i = 0; i < all.length; i++) {
-            const entry = all[i];
-            if (!entry || entry.noDisplay) continue;
-            const name = (entry.name || "").toLowerCase();
-            const comment = (entry.comment || "").toLowerCase();
-            const generic = (entry.genericName || "").toLowerCase();
+    readonly property var builtInCommands: [
+        {
+            name: "Lock Screen",
+            subtitle: "Lock the current session",
+            keywords: "lock screen hyprlock",
+            icon: "󰌾",
+            accent: Theme.accent,
+            action: "lock"
+        },
+        {
+            name: "Suspend",
+            subtitle: "Put the computer to sleep",
+            keywords: "sleep suspend power",
+            icon: "󰤄",
+            accent: Theme.lavender,
+            action: "suspend"
+        },
+        {
+            name: "Reboot",
+            subtitle: "Restart the system",
+            keywords: "restart reboot power",
+            icon: "󰜉",
+            accent: Theme.warning,
+            action: "reboot"
+        },
+        {
+            name: "Shut Down",
+            subtitle: "Power off the system",
+            keywords: "shutdown poweroff halt",
+            icon: "⏻",
+            accent: Theme.urgent,
+            action: "shutdown"
+        },
+        {
+            name: "Log Out",
+            subtitle: "Exit Hyprland session",
+            keywords: "logout exit hyprland",
+            icon: "󰍃",
+            accent: Theme.subtext,
+            action: "logout"
+        },
+        {
+            name: "Dashboard",
+            subtitle: "Open quick settings and system metrics",
+            keywords: "dashboard quick settings wifi bluetooth audio",
+            icon: "󰕮",
+            accent: Theme.accent,
+            action: "dashboard"
+        },
+        {
+            name: "Session Menu",
+            subtitle: "Open power and session controls",
+            keywords: "session power menu",
+            icon: "󰐥",
+            accent: Theme.mauve,
+            action: "session"
+        },
+        {
+            name: "Reload Hyprland",
+            subtitle: "Reload Hyprland configuration",
+            keywords: "hyprland reload config refresh",
+            icon: "󰑓",
+            accent: Theme.green,
+            action: "reload-hyprland"
+        },
+        {
+            name: "Screenshot Region",
+            subtitle: "Capture a screen region to clipboard",
+            keywords: "screenshot capture grim slurp clipboard",
+            icon: "󰹑",
+            accent: Theme.accent,
+            action: "screenshot"
+        }
+    ]
 
-            if (q === "") {
-                scored.push({ entry: entry, score: 0, name: name });
-                continue;
-            }
+    function evaluateMath(raw: string): var {
+        const expr = raw.trim();
+        if (expr.length < 3) return null;
+        if (!/[+\-*/%^]/.test(expr)) return null;
+        if (!/^[0-9+\-*/%^().\s]+$/.test(expr)) return null;
+        try {
+            const normalized = expr.replace(/\^/g, "**");
+            const fn = new Function('"use strict"; return (' + normalized + ');');
+            const val = fn();
+            if (typeof val !== "number" || !isFinite(val)) return null;
+            const clean = Number(val.toPrecision(12)).toString();
+            return {
+                expression: expr,
+                answer: clean
+            };
+        } catch (e) {
+            return null;
+        }
+    }
 
-            let score = -1;
-            if (name.startsWith(q)) score = 300 - name.length;
-            else if (name.indexOf(q) !== -1) score = 200 - name.indexOf(q);
-            else if (generic.indexOf(q) !== -1 || comment.indexOf(q) !== -1) score = 100;
-            else {
-                // Subsequence fuzzy match
-                let qi = 0;
-                for (let ni = 0; ni < name.length && qi < q.length; ni++) {
-                    if (name[ni] === q[qi]) qi++;
-                }
-                if (qi === q.length) score = 50;
-            }
+    function matchScore(q: string, name: string, extra: string): int {
+        if (q === "") return 0;
+        const n = name.toLowerCase();
+        const e = extra.toLowerCase();
 
-            if (score >= 0)
-                scored.push({ entry: entry, score: score, name: name });
+        if (n === q) return 400;
+        if (n.startsWith(q)) return 320 - Math.min(n.length, 60);
+
+        const words = n.split(/[\s\-_]+/);
+        for (let i = 0; i < words.length; i++) {
+            if (words[i].startsWith(q)) return 260 - i * 10;
         }
 
-        scored.sort((a, b) => {
+        const idx = n.indexOf(q);
+        if (idx !== -1) return 200 - Math.min(idx, 60);
+
+        if (e.indexOf(q) !== -1) return 110;
+
+        let qi = 0;
+        for (let ni = 0; ni < n.length && qi < q.length; ni++) {
+            if (n[ni] === q[qi]) qi++;
+        }
+        if (qi === q.length) return 60;
+
+        return -1;
+    }
+
+    readonly property var results: {
+        const q = query.trim().toLowerCase();
+        const items = [];
+
+        const calc = evaluateMath(query);
+        if (calc) {
+            items.push({
+                kind: "calc",
+                section: "Calculator",
+                name: calc.answer,
+                subtitle: calc.expression,
+                typeLabel: "Calculator",
+                actionLabel: "Copy Answer",
+                score: 1000,
+                data: calc
+            });
+        }
+
+        const appMatches = [];
+        const allApps = DesktopEntries.applications.values || [];
+        for (let i = 0; i < allApps.length; i++) {
+            const entry = allApps[i];
+            if (!entry || entry.noDisplay) continue;
+            const name = entry.name || "";
+            const extra = (entry.genericName || "") + " " + (entry.comment || "");
+            const score = matchScore(q, name, extra);
+            if (score >= 0) {
+                appMatches.push({
+                    kind: "app",
+                    section: q === "" ? "Applications" : "Results",
+                    name: name,
+                    subtitle: entry.comment || entry.genericName || "",
+                    iconSource: entry.icon ? Quickshell.iconPath(entry.icon, true) : "",
+                    typeLabel: "Application",
+                    actionLabel: "Open Application",
+                    score: score,
+                    data: entry
+                });
+            }
+        }
+
+        const cmdMatches = [];
+        for (let i = 0; i < builtInCommands.length; i++) {
+            const cmd = builtInCommands[i];
+            const score = matchScore(q, cmd.name, cmd.subtitle + " " + cmd.keywords);
+            if (score >= 0) {
+                cmdMatches.push({
+                    kind: "command",
+                    section: q === "" ? "Commands" : "Results",
+                    name: cmd.name,
+                    subtitle: cmd.subtitle,
+                    glyph: cmd.icon,
+                    glyphColor: cmd.accent,
+                    typeLabel: "Command",
+                    actionLabel: "Run Command",
+                    score: score,
+                    data: cmd
+                });
+            }
+        }
+
+        if (q === "") {
+            appMatches.sort((a, b) => a.name.localeCompare(b.name));
+            return items.concat(appMatches.slice(0, 40)).concat(cmdMatches);
+        }
+
+        const combined = appMatches.concat(cmdMatches);
+        combined.sort((a, b) => {
             if (b.score !== a.score) return b.score - a.score;
             return a.name.localeCompare(b.name);
         });
-
-        return scored.slice(0, 40).map(item => item.entry);
+        return items.concat(combined.slice(0, 40));
     }
 
-    onVisibleChanged: {
-        if (visible) {
+    readonly property var selectedItem: (selectedIndex >= 0 && selectedIndex < results.length)
+        ? results[selectedIndex]
+        : null
+
+    onIsOpenChanged: {
+        if (isOpen) {
             query = "";
             selectedIndex = 0;
             searchInput.text = "";
             searchInput.forceActiveFocus();
+            resultList.positionViewAtBeginning();
         }
     }
 
-    onFilteredAppsChanged: {
-        if (selectedIndex >= filteredApps.length)
-            selectedIndex = Math.max(0, filteredApps.length - 1);
+    onResultsChanged: {
+        if (selectedIndex >= results.length)
+            selectedIndex = Math.max(0, results.length - 1);
     }
 
     function moveSelection(delta: int): void {
-        if (filteredApps.length === 0) return;
-        selectedIndex = (selectedIndex + delta + filteredApps.length) % filteredApps.length;
-        appList.positionViewAtIndex(selectedIndex, ListView.Contain);
+        if (results.length === 0) return;
+        selectedIndex = (selectedIndex + delta + results.length) % results.length;
+        resultList.positionViewAtIndex(selectedIndex, ListView.Contain);
     }
 
-    function launchSelected(): void {
-        if (filteredApps.length === 0) return;
-        const app = filteredApps[selectedIndex];
-        if (app) {
-            app.execute();
+    function runShellCommand(cmd: var): void {
+        DrawerState.close();
+        actionProc.command = cmd;
+        actionProc.running = true;
+    }
+
+    function executeSelected(): void {
+        const item = selectedItem;
+        if (!item) return;
+
+        if (item.kind === "app") {
+            item.data.execute();
             DrawerState.close();
+            return;
+        }
+
+        if (item.kind === "calc") {
+            runShellCommand(["wl-copy", item.data.answer]);
+            return;
+        }
+
+        if (item.kind === "command") {
+            const act = item.data.action;
+            if (act === "lock") {
+                runShellCommand(["sh", "-c", "command -v hyprlock >/dev/null && hyprlock || loginctl lock-session"]);
+            } else if (act === "suspend") {
+                runShellCommand(["systemctl", "suspend"]);
+            } else if (act === "reboot") {
+                runShellCommand(["systemctl", "reboot"]);
+            } else if (act === "shutdown") {
+                runShellCommand(["systemctl", "poweroff"]);
+            } else if (act === "logout") {
+                DrawerState.close();
+                Hyprland.dispatch("exit");
+            } else if (act === "dashboard") {
+                DrawerState.open("dashboard");
+            } else if (act === "session") {
+                DrawerState.open("session");
+            } else if (act === "reload-hyprland") {
+                runShellCommand(["hyprctl", "reload"]);
+            } else if (act === "screenshot") {
+                runShellCommand(["sh", "-c", 'sleep 0.15 && grim -g "$(slurp)" - | wl-copy']);
+            }
         }
     }
 
-    // Drawer surface attached to bottom edge with rounded top corners
+    // Raycast-style floating command palette with pill-to-panel morph
     Rectangle {
         id: card
-        width: parent.width
-        height: parent.height
-        y: root.visible ? 0 : 24
-        opacity: root.visible ? 1 : 0
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: Math.round(360 + (parent.width - 360) * root.morphProgress)
+        height: Math.round(52 + (parent.height - 52) * root.morphProgress)
+        y: Math.round(-16 * (1 - root.morphProgress))
+        scale: 0.94 + 0.06 * root.morphProgress
+        opacity: Math.min(1, root.morphProgress * 1.35)
+        radius: Math.round(Theme.radiusMorph + 12 * (1 - root.morphProgress))
         color: Theme.base
-        topLeftRadius: Theme.radiusLg
-        topRightRadius: Theme.radiusLg
-        bottomLeftRadius: 0
-        bottomRightRadius: 0
-        border.width: 1
-        border.color: Theme.surface1
+        border.width: 1.5
+        border.color: Theme.morphBorder
+        clip: true
 
-        Behavior on y {
-            NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic }
-        }
-        Behavior on opacity {
-            NumberAnimation { duration: Theme.animFast }
-        }
-
-        // Absorb clicks so backdrop does not close when clicking inside
+        // Absorb clicks inside the palette
         MouseArea {
             anchors.fill: parent
         }
 
-        Column {
+        // Top search bar
+        Item {
+            id: searchHeader
             anchors {
-                fill: parent
-                margins: Theme.padLg
+                top: parent.top
+                left: parent.left
+                right: parent.right
             }
-            spacing: Theme.padMd
+            height: 56
 
-            // Filtered app list
+            Row {
+                anchors {
+                    fill: parent
+                    leftMargin: Theme.padLg
+                    rightMargin: Theme.padLg
+                }
+                spacing: Theme.padMd
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: ""
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.iconMd
+                    color: root.query !== "" ? Theme.accent : Theme.muted
+                }
+
+                Item {
+                    width: parent.width - 28 - (clearBtn.visible ? 28 : 0)
+                    height: parent.height
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: searchInput.text === ""
+                        text: "Search apps, commands, or calculate..."
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontXl
+                        color: Theme.muted
+                    }
+
+                    TextInput {
+                        id: searchInput
+                        anchors {
+                            left: parent.left
+                            right: parent.right
+                            verticalCenter: parent.verticalCenter
+                        }
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontXl
+                        color: Theme.text
+                        selectionColor: Theme.accent
+                        selectedTextColor: Theme.accentText
+                        clip: true
+
+                        onTextChanged: {
+                            root.query = text;
+                            root.selectedIndex = 0;
+                            resultList.positionViewAtBeginning();
+                        }
+
+                        Keys.onEscapePressed: DrawerState.close()
+                        Keys.onReturnPressed: root.executeSelected()
+                        Keys.onEnterPressed: root.executeSelected()
+                        Keys.onDownPressed: root.moveSelection(1)
+                        Keys.onUpPressed: root.moveSelection(-1)
+                        Keys.onTabPressed: root.moveSelection(1)
+                        Keys.onBacktabPressed: root.moveSelection(-1)
+                        Keys.onPressed: event => {
+                            if (event.modifiers & Qt.ControlModifier) {
+                                if (event.key === Qt.Key_N || event.key === Qt.Key_J) {
+                                    root.moveSelection(1);
+                                    event.accepted = true;
+                                } else if (event.key === Qt.Key_P || event.key === Qt.Key_K) {
+                                    root.moveSelection(-1);
+                                    event.accepted = true;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    id: clearBtn
+                    visible: root.query !== ""
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 22
+                    height: 22
+                    radius: Theme.radiusPill
+                    color: clearMouse.containsMouse ? Theme.surface1 : Theme.surface0
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "×"
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontMd
+                        color: Theme.subtext
+                    }
+
+                    MouseArea {
+                        id: clearMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            searchInput.text = "";
+                            searchInput.forceActiveFocus();
+                        }
+                    }
+                }
+            }
+
+            Rectangle {
+                anchors {
+                    left: parent.left
+                    right: parent.right
+                    bottom: parent.bottom
+                }
+                height: 1
+                color: Theme.surface0
+            }
+        }
+
+        // Results area
+        Item {
+            id: listContainer
+            anchors {
+                top: searchHeader.bottom
+                left: parent.left
+                right: parent.right
+                bottom: footerBar.top
+                leftMargin: Theme.padSm
+                rightMargin: Theme.padSm
+                topMargin: Theme.padSm
+                bottomMargin: Theme.padSm
+            }
+
             ListView {
-                id: appList
-                width: parent.width
-                height: parent.height - searchBox.height - Theme.padMd
+                id: resultList
+                anchors.fill: parent
                 clip: true
-                spacing: 4
-                model: root.filteredApps
+                spacing: 2
+                model: root.results
                 currentIndex: root.selectedIndex
+                boundsBehavior: Flickable.StopAtBounds
+
+                section.property: "section"
+                section.criteria: ViewSection.FullString
+                section.delegate: Item {
+                    required property string section
+                    width: resultList.width
+                    height: 26
+
+                    Text {
+                        anchors {
+                            left: parent.left
+                            leftMargin: Theme.padSm
+                            verticalCenter: parent.verticalCenter
+                        }
+                        text: section
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontXs
+                        font.bold: true
+                        color: Theme.muted
+                    }
+                }
 
                 delegate: Rectangle {
                     required property var modelData
                     required property int index
 
-                    width: appList.width
-                    height: 44
-                    radius: Theme.radiusMd
-                    color: index === root.selectedIndex
+                    readonly property bool isSelected: index === root.selectedIndex
+                    readonly property bool isCalc: modelData.kind === "calc"
+
+                    width: resultList.width
+                    height: isCalc ? 76 : 40
+                    radius: Theme.radiusSm
+                    color: isSelected
                         ? Theme.surface0
                         : (rowMouse.containsMouse ? Theme.mantle : "transparent")
-                    border.width: index === root.selectedIndex ? 1 : 0
-                    border.color: Theme.accent
 
+                    // Calculator card layout
                     Row {
+                        visible: isCalc
                         anchors {
                             fill: parent
-                            leftMargin: Theme.padMd
-                            rightMargin: Theme.padMd
+                            leftMargin: Theme.padLg
+                            rightMargin: Theme.padLg
                         }
                         spacing: Theme.padMd
 
-                        Item {
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: (parent.width - 44) * 0.48
+                            spacing: 2
+
+                            Text {
+                                width: parent.width
+                                elide: Text.ElideRight
+                                text: modelData.subtitle || ""
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontLg
+                                color: Theme.subtext
+                            }
+
+                            Text {
+                                text: "Expression"
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontXs
+                                color: Theme.muted
+                            }
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "→"
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontXl
+                            color: Theme.accent
+                        }
+
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: (parent.width - 44) * 0.48
+                            spacing: 2
+
+                            Text {
+                                width: parent.width
+                                horizontalAlignment: Text.AlignRight
+                                elide: Text.ElideLeft
+                                text: modelData.name || ""
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 22
+                                font.bold: true
+                                color: Theme.text
+                            }
+
+                            Text {
+                                width: parent.width
+                                horizontalAlignment: Text.AlignRight
+                                text: "Press Enter to copy"
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontXs
+                                color: Theme.muted
+                            }
+                        }
+                    }
+
+                    // Standard Raycast app / command row
+                    Item {
+                        visible: !isCalc
+                        anchors {
+                            fill: parent
+                            leftMargin: Theme.padSm
+                            rightMargin: Theme.padMd
+                        }
+
+                        // Icon container
+                        Rectangle {
+                            id: iconBox
                             width: 24
                             height: 24
-                            anchors.verticalCenter: parent.verticalCenter
+                            radius: 6
+                            anchors {
+                                left: parent.left
+                                verticalCenter: parent.verticalCenter
+                            }
+                            color: modelData.kind === "command" ? Theme.mantle : "transparent"
 
                             Image {
                                 id: appIcon
                                 anchors.fill: parent
-                                source: modelData.icon ? Quickshell.iconPath(modelData.icon, true) : ""
+                                source: modelData.iconSource || ""
                                 sourceSize.width: 24
                                 sourceSize.height: 24
                                 smooth: true
-                                visible: status === Image.Ready
+                                visible: modelData.kind === "app" && status === Image.Ready
                             }
 
                             Text {
                                 anchors.centerIn: parent
                                 visible: !appIcon.visible
-                                text: "󰣆"
+                                text: modelData.glyph || "󰣆"
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Theme.iconMd
-                                color: Theme.accent
+                                font.pixelSize: Theme.iconSm
+                                color: modelData.glyphColor || Theme.accent
                             }
                         }
 
-                        Column {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width - 44
-                            spacing: 1
+                        // Right-aligned type metadata
+                        Text {
+                            id: typeBadge
+                            anchors {
+                                right: parent.right
+                                verticalCenter: parent.verticalCenter
+                            }
+                            text: modelData.typeLabel || ""
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontXs
+                            color: isSelected ? Theme.subtext : Theme.muted
+                        }
+
+                        // Inline title + subtle subtitle
+                        Row {
+                            anchors {
+                                left: iconBox.right
+                                leftMargin: Theme.padMd
+                                right: typeBadge.left
+                                rightMargin: Theme.padMd
+                                verticalCenter: parent.verticalCenter
+                            }
+                            spacing: Theme.padSm
+                            clip: true
 
                             Text {
-                                width: parent.width
-                                elide: Text.ElideRight
+                                id: titleText
+                                anchors.verticalCenter: parent.verticalCenter
                                 text: modelData.name || ""
                                 font.family: Theme.fontFamily
                                 font.pixelSize: Theme.fontMd
-                                font.bold: index === root.selectedIndex
-                                color: index === root.selectedIndex ? Theme.accent : Theme.text
+                                font.bold: isSelected
+                                color: Theme.text
                             }
 
                             Text {
-                                visible: (modelData.comment || "") !== ""
-                                width: parent.width
+                                visible: (modelData.subtitle || "") !== ""
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: Math.max(0, parent.width - titleText.implicitWidth - Theme.padSm)
                                 elide: Text.ElideRight
-                                text: modelData.comment || ""
+                                text: modelData.subtitle || ""
                                 font.family: Theme.fontFamily
-                                font.pixelSize: Theme.fontXs
+                                font.pixelSize: Theme.fontSm
                                 color: Theme.muted
                             }
                         }
@@ -209,84 +661,195 @@ Item {
                         onEntered: root.selectedIndex = index
                         onClicked: {
                             root.selectedIndex = index;
-                            root.launchSelected();
+                            root.executeSelected();
                         }
                     }
                 }
             }
 
-            // Bottom pill search bar matching Caelestia's launcher
-            Rectangle {
-                id: searchBox
-                width: parent.width
-                height: 44
-                radius: Theme.radiusPill
-                color: Theme.mantle
-                border.width: 1
-                border.color: Theme.accent
+            // Empty state
+            Column {
+                visible: root.results.length === 0
+                anchors.centerIn: parent
+                spacing: Theme.padXs
 
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: "No results"
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontLg
+                    font.bold: true
+                    color: Theme.subtext
+                }
+
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: 'Nothing matched "' + root.query + '"'
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSm
+                    color: Theme.muted
+                }
+            }
+        }
+
+        // Bottom Raycast action bar
+        Rectangle {
+            id: footerBar
+            anchors {
+                left: parent.left
+                right: parent.right
+                bottom: parent.bottom
+            }
+            height: 36
+            color: Theme.mantle
+
+            Rectangle {
+                anchors {
+                    top: parent.top
+                    left: parent.left
+                    right: parent.right
+                }
+                height: 1
+                color: Theme.surface0
+            }
+
+            Row {
+                anchors {
+                    left: parent.left
+                    leftMargin: Theme.padLg
+                    verticalCenter: parent.verticalCenter
+                }
+                spacing: Theme.padSm
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "󱓞"
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.iconSm
+                    color: Theme.accent
+                }
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.results.length + (root.results.length === 1 ? " result" : " results")
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontXs
+                    color: Theme.muted
+                }
+            }
+
+            Row {
+                anchors {
+                    right: parent.right
+                    rightMargin: Theme.padLg
+                    verticalCenter: parent.verticalCenter
+                }
+                spacing: Theme.padMd
+
+                // Primary action hint
                 Row {
-                    anchors {
-                        fill: parent
-                        leftMargin: Theme.padLg
-                        rightMargin: Theme.padLg
-                    }
-                    spacing: Theme.padSm
+                    visible: root.selectedItem !== null
+                    spacing: 6
+                    anchors.verticalCenter: parent.verticalCenter
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: ""
+                        text: root.selectedItem ? root.selectedItem.actionLabel : ""
                         font.family: Theme.fontFamily
-                        font.pixelSize: Theme.iconSm
-                        color: Theme.accent
+                        font.pixelSize: Theme.fontXs
+                        color: Theme.text
                     }
 
-                    Item {
-                        width: parent.width - 30
-                        height: parent.height
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: enterKey.implicitWidth + 10
+                        height: 20
+                        radius: 5
+                        color: Theme.surface0
+                        border.width: 1
+                        border.color: Theme.surface1
 
                         Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: searchInput.text === ""
-                            text: "Search applications..."
+                            id: enterKey
+                            anchors.centerIn: parent
+                            text: "↵"
                             font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontMd
-                            color: Theme.muted
+                            font.pixelSize: Theme.fontXs
+                            color: Theme.subtext
                         }
+                    }
+                }
 
-                        TextInput {
-                            id: searchInput
-                            anchors {
-                                left: parent.left
-                                right: parent.right
-                                verticalCenter: parent.verticalCenter
-                            }
+                Rectangle {
+                    visible: root.selectedItem !== null
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 1
+                    height: 14
+                    color: Theme.surface1
+                }
+
+                // Navigation hint
+                Row {
+                    spacing: 6
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Navigate"
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontXs
+                        color: Theme.muted
+                    }
+
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: navKey.implicitWidth + 10
+                        height: 20
+                        radius: 5
+                        color: Theme.surface0
+                        border.width: 1
+                        border.color: Theme.surface1
+
+                        Text {
+                            id: navKey
+                            anchors.centerIn: parent
+                            text: "↑↓"
                             font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontMd
-                            color: Theme.text
-                            selectionColor: Theme.accent
-                            selectedTextColor: Theme.accentText
-                            clip: true
+                            font.pixelSize: Theme.fontXs
+                            color: Theme.subtext
+                        }
+                    }
+                }
 
-                            onTextChanged: {
-                                root.query = text;
-                                root.selectedIndex = 0;
-                            }
+                // Close hint
+                Row {
+                    spacing: 6
+                    anchors.verticalCenter: parent.verticalCenter
 
-                            Keys.onEscapePressed: DrawerState.close()
-                            Keys.onReturnPressed: root.launchSelected()
-                            Keys.onEnterPressed: root.launchSelected()
-                            Keys.onDownPressed: root.moveSelection(1)
-                            Keys.onUpPressed: root.moveSelection(-1)
-                            Keys.onPressed: event => {
-                                if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_N) {
-                                    root.moveSelection(1);
-                                    event.accepted = true;
-                                } else if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_P) {
-                                    root.moveSelection(-1);
-                                    event.accepted = true;
-                                }
-                            }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Close"
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontXs
+                        color: Theme.muted
+                    }
+
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: escKey.implicitWidth + 10
+                        height: 20
+                        radius: 5
+                        color: Theme.surface0
+                        border.width: 1
+                        border.color: Theme.surface1
+
+                        Text {
+                            id: escKey
+                            anchors.centerIn: parent
+                            text: "Esc"
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontXs
+                            color: Theme.subtext
                         }
                     }
                 }

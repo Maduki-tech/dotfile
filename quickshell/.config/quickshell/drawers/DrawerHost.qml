@@ -8,6 +8,11 @@ PanelWindow {
     id: host
 
     visible: DrawerState.isOpen
+        || launcher.animatingOrOpen
+        || dashboard.animatingOrOpen
+        || agentUsage.animatingOrOpen
+        || networkDrawer.animatingOrOpen
+        || sessionMenu.animatingOrOpen
     color: "transparent"
 
     anchors {
@@ -29,11 +34,12 @@ PanelWindow {
         opacity: DrawerState.isOpen ? 1 : 0
 
         Behavior on opacity {
-            NumberAnimation { duration: Theme.animFast }
+            NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic }
         }
 
         MouseArea {
             anchors.fill: parent
+            enabled: DrawerState.isOpen
             onClicked: DrawerState.close()
         }
     }
@@ -41,30 +47,52 @@ PanelWindow {
     Item {
         id: focusScope
         anchors.fill: parent
-        focus: DrawerState.isOpen && !DrawerState.launcherOpen
+        focus: DrawerState.isOpen && !DrawerState.launcherOpen && !DrawerState.networkOpen
         Keys.onEscapePressed: DrawerState.close()
     }
 
-    // Bottom drawer: Caelestia-style app launcher
+    // Centered floating command palette: Raycast-style launcher
     Launcher {
-        anchors {
-            horizontalCenter: parent.horizontalCenter
-            bottom: parent.bottom
-            bottomMargin: 0
-        }
+        id: launcher
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: Math.round(parent.height * 0.16)
     }
 
-    // Top drawer: Caelestia-style dashboard and quick settings
+    // Top drawer: Caelestia-style morphing dashboard and quick settings
     Dashboard {
+        id: dashboard
         anchors {
             horizontalCenter: parent.horizontalCenter
             top: parent.top
-            topMargin: Theme.barHeight
+            topMargin: Theme.barHeight - 1
         }
     }
 
-    // Right drawer: Caelestia-style session / power menu
+    // Top-right drawer: agent quota and daily usage popup
+    AgentUsageDrawer {
+        id: agentUsage
+        anchors {
+            right: parent.right
+            rightMargin: Theme.padSm
+            top: parent.top
+            topMargin: Theme.barHeight - 1
+        }
+    }
+
+    // Top-right drawer: Wi-Fi, Ethernet, and VPN manager
+    NetworkDrawer {
+        id: networkDrawer
+        anchors {
+            right: parent.right
+            rightMargin: Theme.padSm
+            top: parent.top
+            topMargin: Theme.barHeight - 1
+        }
+    }
+
+    // Right drawer: Caelestia-style morphing session / power menu
     SessionMenu {
+        id: sessionMenu
         anchors {
             verticalCenter: parent.verticalCenter
             right: parent.right

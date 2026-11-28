@@ -34,3 +34,17 @@ When asked to install, bootstrap, or verify a fresh Arch Linux setup (or trouble
 
 - Keep all configs standalone and Omarchy-free (no `omarchy-*` commands, no `/usr/share/omarchy` paths, no `~/.local/state/omarchy` imports).
 - Never commit auth tokens, session files, `node_modules/`, or logs under `pi/` or `herdr-app/`.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs are tracked in GitHub Issues for `Maduki-tech/dotfile` using the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Uses the five default triage labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context layout (`GLOSSARY.md` and `docs/adr/` at the repo root). See `docs/agents/domain.md`.

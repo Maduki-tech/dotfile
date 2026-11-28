@@ -95,7 +95,7 @@ PanelWindow {
             anchors.centerIn: parent
         }
 
-        // Right zone: status pill + session menu button
+        // Right zone: system tray + status pill + session menu button
         Row {
             id: rightZone
             anchors {
@@ -104,6 +104,48 @@ PanelWindow {
                 rightMargin: Theme.padSm
             }
             spacing: Theme.padSm
+
+            TrayPill {
+                anchors.verticalCenter: parent.verticalCenter
+                barWindow: barWindow
+            }
+
+            // Agent usage popup trigger
+            Rectangle {
+                width: 28
+                height: 28
+                radius: Theme.radiusPill
+                anchors.verticalCenter: parent.verticalCenter
+                color: DrawerState.agentUsageOpen
+                    ? Theme.accent
+                    : (agentMouse.containsMouse ? Theme.surface1 : Theme.surface0)
+
+                Behavior on color {
+                    ColorAnimation { duration: Theme.animFast }
+                }
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "󰚩"
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.iconMd
+                    color: DrawerState.agentUsageOpen
+                        ? Theme.accentText
+                        : (AgentUsageState.maxUsedPercent >= 90
+                            ? Theme.urgent
+                            : (AgentUsageState.maxUsedPercent >= 75
+                                ? Theme.warning
+                                : Theme.accent))
+                }
+
+                MouseArea {
+                    id: agentMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: DrawerState.toggle("agentUsage")
+                }
+            }
 
             StatusPill {
                 anchors.verticalCenter: parent.verticalCenter

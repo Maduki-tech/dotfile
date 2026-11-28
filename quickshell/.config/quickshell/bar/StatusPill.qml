@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Services.SystemTray
 import "../theme"
 import "../state"
 
@@ -19,40 +18,6 @@ Rectangle {
         anchors.centerIn: parent
         spacing: 12
 
-        // System tray icons
-        Repeater {
-            model: SystemTray.items
-
-            Item {
-                required property var modelData
-                width: 16
-                height: 16
-                anchors.verticalCenter: parent.verticalCenter
-
-                Image {
-                    anchors.fill: parent
-                    source: modelData.icon
-                    sourceSize.width: 16
-                    sourceSize.height: 16
-                    smooth: true
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: mouse => {
-                        if (mouse.button === Qt.RightButton && modelData.hasMenu) {
-                            const pos = mapToItem(null, 0, height);
-                            modelData.display(parent.Window.window, pos.x, pos.y);
-                        } else {
-                            modelData.activate();
-                        }
-                    }
-                }
-            }
-        }
-
         // Network indicator
         Item {
             width: netText.implicitWidth
@@ -62,18 +27,18 @@ Rectangle {
             Text {
                 id: netText
                 anchors.centerIn: parent
-                text: NetworkState.connectionType === "wifi" && NetworkState.ssid !== ""
-                    ? NetworkState.icon + " " + NetworkState.ssid
-                    : NetworkState.icon
+                text: NetworkState.icon
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontMd
-                color: NetworkState.connected ? Theme.text : Theme.muted
+                color: DrawerState.networkOpen
+                    ? Theme.accent
+                    : (NetworkState.connected ? Theme.text : Theme.muted)
             }
 
             MouseArea {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
-                onClicked: NetworkState.openTui()
+                onClicked: DrawerState.toggle("network")
             }
         }
 
@@ -132,15 +97,6 @@ Rectangle {
                         AudioState.stepVolume(-0.05);
                 }
             }
-        }
-
-        // CPU usage indicator
-        Text {
-            anchors.verticalCenter: parent.verticalCenter
-            text: "󰍛 " + SystemMetricsState.cpuPercent + "%"
-            font.family: Theme.fontFamily
-            font.pixelSize: Theme.fontMd
-            color: SystemMetricsState.cpuPercent >= 80 ? Theme.warning : Theme.text
         }
 
         // Battery indicator

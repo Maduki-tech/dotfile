@@ -39,7 +39,11 @@ QtObject {
     readonly property int radiusSm: 8
     readonly property int radiusMd: 12
     readonly property int radiusLg: 16
+    readonly property int radiusMorph: 22
     readonly property int radiusPill: 999
+    readonly property int filletRadius: 28
+    readonly property color morphBorder: "#7789b4fa"
+    readonly property color morphBorderUrgent: "#aaf38ba8"
 
     // Spacing
     readonly property int padXs: 4
@@ -51,4 +55,7 @@ QtObject {
     readonly property int animFast: 120
     readonly property int animNormal: 180
     readonly property int animSlow: 240
+    readonly property int animMorph: 460
+    readonly property int animMorphClose: 300
+    readonly property var morphCurve: [0.2, 0.9, 0.22, 1.0, 1.0, 1.0]
 }
