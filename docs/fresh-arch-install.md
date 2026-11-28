@@ -22,9 +22,7 @@ GNU Stow runs with `--no-folding` and will abort if a regular file already exist
 Check these target paths and move any existing regular (non-symlink) file to `<path>.pre-dotfile.bak`:
 
 - `~/.config/hypr/hyprland.conf`
-- `~/.config/waybar/config.jsonc`, `~/.config/waybar/style.css`
-- `~/.config/mako/config`
-- `~/.config/fuzzel/fuzzel.ini`
+- `~/.config/quickshell/shell.qml`
 - `~/.config/ghostty/config`
 - `~/.config/nvim/init.lua`
 

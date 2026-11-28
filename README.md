@@ -7,9 +7,7 @@ Minimal standalone dotfiles for a fresh plain Arch Linux + Hyprland setup with z
 - `agents`: global `~/.agents/AGENTS.md` and `~/.agents/skills/` (all personal skills, no Omarchy skills)
 - `pi`: `~/.pi/agent/` config (`settings.json`, `agents/`, `extensions/`, `themes/catppuccin-macchiato.json`, `AGENTS.md` link, with no tokens or session state)
 - `hypr`: standard `hyprland.conf` (monitors, `us,de` keyboard, touchpad, `SUPER` bindings, lid switch)
-- `waybar`: minimal status bar (workspaces, clock, tray, network, bluetooth, audio, cpu, battery)
-- `fuzzel`: Wayland app launcher
-- `mako`: Wayland notifications
+- `quickshell`: standalone pure-QML desktop shell (top bar, app launcher, dashboard, OSD, notifications, session menu)
 - `ghostty`: terminal config with built-in Catppuccin Mocha theme
 - `nvim`: LazyVim configuration with standalone `catppuccin-mocha` theme
 - `zsh`: `.zshrc` and `.zprofile` (autosuggestions, syntax highlighting, auto-starts Hyprland on TTY1)
@@ -27,7 +25,9 @@ cd ~/dotfile
 ## Main Hyprland shortcuts
 
 - `SUPER + Return`: Ghostty terminal
-- `SUPER + Space`: Fuzzel launcher
+- `SUPER + Space`: Quickshell app launcher
+- `SUPER + D`: Quickshell dashboard
+- `SUPER + Escape`: Quickshell session menu
 - `SUPER + A`: Herdr GUI (`herdr-app`)
 - `SUPER + B`: Google Chrome
 - `SUPER + Q`: Close window
