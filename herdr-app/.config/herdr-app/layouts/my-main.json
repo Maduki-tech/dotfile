@@ -171,6 +171,13 @@
     }
   ],
   "background": "canvas",
+  "window_blur": true,
+  "terminal_opacity": 0.0,
+  "colors": {
+    "canvas": "#00000000",
+    "background": "#131619aa",
+    "chrome": "#17191c99"
+  },
   "terminal_padding": [
     14,
     12
