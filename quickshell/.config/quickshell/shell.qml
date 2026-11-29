@@ -37,6 +37,15 @@ ShellRoot {
     }
 
     IpcHandler {
+        target: "clipboard"
+        function toggle(): void { DrawerState.toggle("clipboard"); }
+        function open(): void { DrawerState.open("clipboard"); }
+        function close(): void { DrawerState.close(); }
+        function refresh(): void { ClipboardState.refresh(); }
+        function wipe(): void { ClipboardState.wipe(); }
+    }
+
+    IpcHandler {
         target: "dashboard"
         function toggle(): void { DrawerState.toggle("dashboard"); }
         function open(): void { DrawerState.open("dashboard"); }

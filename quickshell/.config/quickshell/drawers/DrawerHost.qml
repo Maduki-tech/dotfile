@@ -9,6 +9,7 @@ PanelWindow {
 
     visible: DrawerState.isOpen
         || launcher.animatingOrOpen
+        || clipboardDrawer.animatingOrOpen
         || dashboard.animatingOrOpen
         || agentUsage.animatingOrOpen
         || notificationsDrawer.animatingOrOpen
@@ -52,13 +53,20 @@ PanelWindow {
     Item {
         id: focusScope
         anchors.fill: parent
-        focus: DrawerState.isOpen && !DrawerState.launcherOpen && !DrawerState.networkOpen && !DrawerState.dashboardOpen && !DrawerState.wallpaperOpen
+        focus: DrawerState.isOpen && !DrawerState.launcherOpen && !DrawerState.clipboardOpen && !DrawerState.networkOpen && !DrawerState.dashboardOpen && !DrawerState.wallpaperOpen
         Keys.onEscapePressed: DrawerState.close()
     }
 
     // Centered floating command palette: Raycast-style launcher
     Launcher {
         id: launcher
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: Math.round(parent.height * 0.16)
+    }
+
+    // Centered floating palette: cliphist clipboard history picker
+    ClipboardDrawer {
+        id: clipboardDrawer
         anchors.horizontalCenter: parent.horizontalCenter
         y: Math.round(parent.height * 0.16)
     }

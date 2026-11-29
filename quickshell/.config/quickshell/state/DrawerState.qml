@@ -4,11 +4,12 @@ import QtQuick
 QtObject {
     id: root
 
-    // Single-active-drawer invariant: "", "launcher", "dashboard", "agentUsage", "notifications", "wallpaper", "network", "bluetooth", "audio", "power", or "session"
+    // Single-active-drawer invariant: "", "launcher", "clipboard", "dashboard", "agentUsage", "notifications", "wallpaper", "network", "bluetooth", "audio", "power", or "session"
     property string activeDrawer: ""
 
     readonly property bool isOpen: activeDrawer !== ""
     readonly property bool launcherOpen: activeDrawer === "launcher"
+    readonly property bool clipboardOpen: activeDrawer === "clipboard"
     readonly property bool dashboardOpen: activeDrawer === "dashboard"
     readonly property bool agentUsageOpen: activeDrawer === "agentUsage"
     readonly property bool notificationsOpen: activeDrawer === "notifications"

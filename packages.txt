@@ -16,6 +16,7 @@ awww
 grim
 slurp
 wl-clipboard
+cliphist
 brightnessctl
 
 # Audio, network, bluetooth, system
