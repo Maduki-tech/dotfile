@@ -4,9 +4,11 @@ local terminal    = "ghostty"
 local launcher    = "qs ipc call launcher toggle"
 local dashboard   = "qs ipc call dashboard toggle"
 local notifications = "qs ipc call notifications toggle"
+local keybinds    = "qs ipc call keybinds toggle"
+local skills      = "qs ipc call skills toggle"
 local sessionMenu = "qs ipc call session toggle"
 local browser     = "google-chrome-stable"
-local herdr       = "herdr-app"
+local herdr       = "~/.local/bin/herdr-app"
 local mod         = "SUPER"
 
 -- Monitors
@@ -16,6 +18,14 @@ hl.monitor({ output = "DP-9",  mode = "1920x1080",         position = "0x0",    
 hl.monitor({ output = "",      mode = "preferred",         position = "auto",   scale = 1 })
 
 -- Environment
+local home = os.getenv("HOME")
+local envPath = os.getenv("PATH") or ""
+for _, dir in ipairs({ home .. "/.cargo/bin", home .. "/.local/bin" }) do
+    if not string.find(":" .. envPath .. ":", ":" .. dir .. ":", 1, true) then
+        envPath = dir .. ":" .. envPath
+    end
+end
+hl.env("PATH", envPath)
 hl.env("XCURSOR_SIZE", "32")
 hl.env("HYPRCURSOR_SIZE", "32")
 hl.env("XDG_CURRENT_DESKTOP", "Hyprland")
@@ -132,6 +142,69 @@ local function moveWindowToMonitorSlot(slot)
     if not mon then return end
     ensureMonitorWorkspaces(mon)
     hl.dispatch(hl.dsp.window.move({ workspace = monitorWorkspaceId(mon, slot) }))
+end
+
+local function swapMonitorScreens()
+    local monitors = {}
+    for _, mon in ipairs(hl.get_monitors()) do
+        if mon and mon.id ~= nil and mon.id >= 0 and not mon.disabled then
+            monitors[#monitors + 1] = mon
+        end
+    end
+    if #monitors < 2 then
+        return
+    end
+
+    table.sort(monitors, function(a, b)
+        local ax, bx = a.x or 0, b.x or 0
+        if ax ~= bx then return ax < bx end
+        local ay, by = a.y or 0, b.y or 0
+        if ay ~= by then return ay < by end
+        return a.id < b.id
+    end)
+
+    local active = hl.get_active_monitor()
+    local activeIdx = 1
+    if active and active.id ~= nil then
+        for i, mon in ipairs(monitors) do
+            if mon.id == active.id then
+                activeIdx = i
+                break
+            end
+        end
+    end
+
+    local monA = monitors[activeIdx]
+    local monB = monitors[(activeIdx % #monitors) + 1]
+    local wsA = monA.active_workspace
+    local wsB = monB.active_workspace
+    if not wsA or not wsB or not wsA.id or not wsB.id or wsA.id == wsB.id then
+        return
+    end
+
+    local winsA = {}
+    for _, win in ipairs(wsA:get_windows()) do
+        winsA[#winsA + 1] = win
+    end
+    local winsB = {}
+    for _, win in ipairs(wsB:get_windows()) do
+        winsB[#winsB + 1] = win
+    end
+
+    for _, win in ipairs(winsA) do
+        hl.dispatch(hl.dsp.window.move({
+            workspace = wsB.id,
+            silent    = true,
+            window    = win,
+        }))
+    end
+    for _, win in ipairs(winsB) do
+        hl.dispatch(hl.dsp.window.move({
+            workspace = wsA.id,
+            silent    = true,
+            window    = win,
+        }))
+    end
 end
 
 local function syncDisplaysAndWorkspaces()
@@ -255,6 +328,8 @@ hl.bind(mod .. " + Space",     hl.dsp.exec_cmd(launcher))
 hl.bind(mod .. " + D",         hl.dsp.exec_cmd(dashboard))
 hl.bind(mod .. " + N",         hl.dsp.exec_cmd(notifications))
 hl.bind(mod .. " + M",         hl.dsp.exec_cmd("qs ipc call media toggle"))
+hl.bind(mod .. " + K",         hl.dsp.exec_cmd(keybinds))
+hl.bind(mod .. " + P",         hl.dsp.exec_cmd(skills))
 hl.bind(mod .. " + Escape",    hl.dsp.exec_cmd(sessionMenu))
 hl.bind(mod .. " + A",         hl.dsp.exec_cmd(herdr))
 hl.bind(mod .. " + B",         hl.dsp.exec_cmd(browser))
@@ -274,7 +349,6 @@ hl.bind(mod .. " + X", hl.dsp.send_shortcut({ mods = "CTRL",  key = "X" }))
 -- Focus movement
 hl.bind(mod .. " + h",     hl.dsp.focus({ direction = "left" }))
 hl.bind(mod .. " + j",     hl.dsp.focus({ direction = "down" }))
-hl.bind(mod .. " + k",     hl.dsp.focus({ direction = "up" }))
 hl.bind(mod .. " + l",     hl.dsp.focus({ direction = "right" }))
 hl.bind(mod .. " + left",  hl.dsp.focus({ direction = "left" }))
 hl.bind(mod .. " + down",  hl.dsp.focus({ direction = "down" }))
@@ -294,13 +368,14 @@ for i = 1, workspacesPerMonitor do
     hl.bind(mod .. " + " .. slot,         function() focusMonitorSlot(slot) end)
     hl.bind(mod .. " + SHIFT + " .. slot, function() moveWindowToMonitorSlot(slot) end)
 end
+hl.bind(mod .. " + S", swapMonitorScreens, { description = "Swap active screens between monitors" })
 
 -- Mouse move/resize
 hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
--- Screenshots (region to clipboard)
-hl.bind("Print", hl.dsp.exec_cmd('grim -g "$(slurp)" - | wl-copy'))
+-- Screenshots (region to clipboard + preview card to edit/save)
+hl.bind("Print", hl.dsp.exec_cmd("~/.config/hypr/scripts/screenshot.sh region"))
 
 -- Volume and brightness
 hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd("wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })
@@ -319,7 +394,6 @@ hl.bind("switch:on:Lid Switch",  hl.dsp.exec_cmd("~/.config/hypr/scripts/laptop-
 hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd("~/.config/hypr/scripts/laptop-display.sh sync"), { locked = true })
 
 -- Optional local bindings (Superwhisper managed shortcuts and AltGr push-to-talk)
-local home = os.getenv("HOME")
 for _, file in ipairs({
     home .. "/.config/hypr/bindings.lua",
     home .. "/.config/hypr/superwhisper-altgr.lua",

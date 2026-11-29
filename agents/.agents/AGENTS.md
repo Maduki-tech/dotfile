@@ -17,3 +17,12 @@ When installing software on Arch or configuring the system, UI, shell, or tools,
 - Store every config in `~/dotfile/` and symlink it into `$HOME` with GNU Stow (`--no-folding`).
 - Record every installed package, runtime, CLI, or system setting (`pacman`, `yay`, `npm`, installers, `systemd`, `gsettings`) in `~/dotfile/packages.txt` or `~/dotfile/install.sh` so running `./install.sh` rebuilds the machine from scratch.
 - For privileged commands in non-interactive shells, use `pkexec` instead of `sudo` so `hyprpolkitagent` prompts the user with a GUI password dialog.
+
+## Subagents and skills in Pi
+
+When running in Pi and following skills written for Claude Code (such as Matt Pocock's skills):
+
+- Map "spawn a subagent", "Agent tool", or "Task tool" to Pi's `subagent` tool. Omit `agent` to spawn a general-purpose Pi subagent with the active model, tools, and skills.
+- Use `tasks` for parallel foreground subagents (such as `code-review`), `background: true` for async background subagents (such as `research` or concurrent `implement-spec` workers), and `worktree: true` with `baseBranch` when a task needs its own git worktree and branch.
+- Use `subagent_tasks` (`list`, `status`, `wait`, `cancel`, `cleanup`) to inspect background tasks or remove finished worktrees after merging.
+- Map `call the Skill tool with "<name>"` to reading and following `~/.agents/skills/<name>/SKILL.md`.

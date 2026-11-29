@@ -15,6 +15,7 @@ quickshell
 awww
 grim
 slurp
+satty
 wl-clipboard
 cliphist
 brightnessctl
@@ -28,10 +29,13 @@ wireplumber
 networkmanager
 bluez
 bluez-utils
+python-dbus
 power-profiles-daemon
 upower
 gnome-keyring
 ufw
+openssh
+tailscale
 snapper
 snap-pac
 
@@ -58,6 +62,20 @@ starship
 ttf-jetbrains-mono-nerd
 noto-fonts
 noto-fonts-emoji
+
+# Dev toolchains and Neovim dependencies
+unzip
+go
+rustup
+jdk-openjdk
+tree-sitter-cli
+fd
+fzf
+lazygit
+clang
+cmake
+imagemagick
+python-pip
 
 # Superwhisper dictation dependencies
 python-gobject

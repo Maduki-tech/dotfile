@@ -5,6 +5,7 @@ import "bar"
 import "drawers"
 import "osd"
 import "notifications"
+import "screenshot"
 import "state"
 
 ShellRoot {
@@ -28,6 +29,9 @@ ShellRoot {
     // Floating top-right notification toasts
     NotificationToasts {}
 
+    // Floating bottom-right screenshot preview card
+    ScreenshotPreview {}
+
     // Shell IPC seam for Hyprland keybinds and external triggers
     IpcHandler {
         target: "launcher"
@@ -43,6 +47,22 @@ ShellRoot {
         function close(): void { DrawerState.close(); }
         function refresh(): void { ClipboardState.refresh(); }
         function wipe(): void { ClipboardState.wipe(); }
+    }
+
+    IpcHandler {
+        target: "keybinds"
+        function toggle(): void { DrawerState.toggle("keybinds"); }
+        function open(): void { DrawerState.open("keybinds"); }
+        function close(): void { DrawerState.close(); }
+        function refresh(): void { KeybindsState.refresh(); }
+    }
+
+    IpcHandler {
+        target: "skills"
+        function toggle(): void { DrawerState.toggle("skills"); }
+        function open(): void { DrawerState.open("skills"); }
+        function close(): void { DrawerState.close(); }
+        function refresh(): void { SkillsState.refresh(); }
     }
 
     IpcHandler {
@@ -130,5 +150,13 @@ ShellRoot {
     IpcHandler {
         target: "osd"
         function refreshBrightness(): void { BrightnessState.refresh(true); }
+    }
+
+    IpcHandler {
+        target: "screenshot"
+        function preview(path: string): void { ScreenshotState.show(path); }
+        function dismiss(): void { ScreenshotState.dismiss(); }
+        function edit(): void { ScreenshotState.openEditor(); }
+        function save(): void { ScreenshotState.saveToDisk(); }
     }
 }

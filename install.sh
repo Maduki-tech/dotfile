@@ -18,7 +18,10 @@ fi
 yay -S --needed --noconfirm google-chrome antigravity-cli limine-snapper-sync
 
 echo "==> Enabling core services"
-sudo systemctl enable --now NetworkManager bluetooth power-profiles-daemon ufw snapper-timeline.timer snapper-cleanup.timer limine-snapper-sync.service
+sudo systemctl enable --now NetworkManager bluetooth power-profiles-daemon ufw sshd tailscaled snapper-timeline.timer snapper-cleanup.timer limine-snapper-sync.service
+sudo ufw allow in on tailscale0 to any port 22 proto tcp
+sudo ufw allow 41641/udp
+sudo tailscale set --operator="$USER"
 systemctl --user enable --now hyprpolkitagent.service || true
 
 echo "==> Preparing config directories"
@@ -35,9 +38,11 @@ mkdir -p \
   "$HOME/.config/quickshell/drawers" \
   "$HOME/.config/quickshell/notifications" \
   "$HOME/.config/quickshell/osd" \
+  "$HOME/.config/quickshell/screenshot" \
   "$HOME/.config/quickshell/state" \
   "$HOME/.config/quickshell/theme" \
   "$HOME/.config/script" \
+  "$HOME/.config/systemd/user" \
   "$HOME/.config/xdg-desktop-portal" \
   "$HOME/.pi/agent/agents" \
   "$HOME/.pi/agent/extensions" \
@@ -54,8 +59,11 @@ done
 
 echo "==> Stowing dotfiles into $HOME"
 cd "$DOTFILES_DIR"
+git -C "$DOTFILES_DIR" config core.hooksPath .githooks || true
 stow --no-folding --restow -t "$HOME" "${PACKAGES[@]}"
 ln -sfn "$HOME/.agents/AGENTS.md" "$HOME/.pi/agent/AGENTS.md"
+systemctl --user daemon-reload || true
+systemctl --user enable --now bluetooth-agent.service || true
 
 echo "==> Configuring system-wide dark mode and default browser"
 if command -v gsettings >/dev/null 2>&1; then
@@ -64,6 +72,12 @@ if command -v gsettings >/dev/null 2>&1; then
 fi
 if command -v xdg-settings >/dev/null 2>&1 && [[ -f /usr/share/applications/google-chrome.desktop ]]; then
   xdg-settings set default-web-browser google-chrome.desktop || true
+fi
+
+echo "==> Configuring Rust toolchain"
+if command -v rustup >/dev/null 2>&1; then
+  rustup default stable
+  rustup component add rust-analyzer
 fi
 
 echo "==> Installing Claude Code, Pi, and Superwhisper"

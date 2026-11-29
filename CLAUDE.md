@@ -35,6 +35,8 @@ When asked to install, bootstrap, or verify a fresh Arch Linux setup (or trouble
 
 - Keep all configs standalone and Omarchy-free (no `omarchy-*` commands, no `/usr/share/omarchy` paths, no `~/.local/state/omarchy` imports).
 - Never commit auth tokens, session files, `node_modules/`, or logs under `pi/` or `herdr-app/`.
+- Run `./scripts/check.sh` after editing configs or scripts (also runs in `.githooks/pre-commit`).
+- When editing Quickshell QML or IPC handlers, read `docs/quickshell.md` for reload and live verification steps.
 
 ## Agent skills
 

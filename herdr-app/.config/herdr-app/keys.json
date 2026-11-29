@@ -85,7 +85,7 @@
       "command": "tab.new",
       "args": {
         "name": "Vault",
-        "folder": "/home/david/Documents/vault",
+        "folder": "/home/david/vault",
         "argv": ["pi"]
       }
     },

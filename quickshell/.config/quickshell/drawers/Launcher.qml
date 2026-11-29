@@ -103,6 +103,22 @@ Item {
             icon: "󰹑",
             accent: Theme.accent,
             action: "screenshot"
+        },
+        {
+            name: "Skills Cheatsheet",
+            subtitle: "Browse agent skills and open them in Neovim",
+            keywords: "skills cheatsheet agents docs nvim neovim",
+            icon: "󰂺",
+            accent: Theme.green,
+            action: "skills"
+        },
+        {
+            name: "Keybinds Cheatsheet",
+            subtitle: "Search Hyprland keybindings",
+            keywords: "keybinds shortcuts cheatsheet help keys",
+            icon: "󰌌",
+            accent: Theme.lavender,
+            action: "keybinds"
         }
     ]
 
@@ -288,12 +304,16 @@ Item {
                 Hyprland.dispatch("exit");
             } else if (act === "dashboard") {
                 DrawerState.open("dashboard");
+            } else if (act === "skills") {
+                DrawerState.open("skills");
+            } else if (act === "keybinds") {
+                DrawerState.open("keybinds");
             } else if (act === "session") {
                 DrawerState.open("session");
             } else if (act === "reload-hyprland") {
                 runShellCommand(["hyprctl", "reload"]);
             } else if (act === "screenshot") {
-                runShellCommand(["sh", "-c", 'sleep 0.15 && grim -g "$(slurp)" - | wl-copy']);
+                runShellCommand(["sh", "-c", "sleep 0.15 && ~/.config/hypr/scripts/screenshot.sh region"]);
             }
         }
     }

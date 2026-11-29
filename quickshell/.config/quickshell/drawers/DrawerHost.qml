@@ -10,6 +10,8 @@ PanelWindow {
     visible: DrawerState.isOpen
         || launcher.animatingOrOpen
         || clipboardDrawer.animatingOrOpen
+        || keybindsDrawer.animatingOrOpen
+        || skillsDrawer.animatingOrOpen
         || dashboard.animatingOrOpen
         || mediaDrawer.animatingOrOpen
         || agentUsage.animatingOrOpen
@@ -54,7 +56,7 @@ PanelWindow {
     Item {
         id: focusScope
         anchors.fill: parent
-        focus: DrawerState.isOpen && !DrawerState.launcherOpen && !DrawerState.clipboardOpen && !DrawerState.networkOpen && !DrawerState.dashboardOpen && !DrawerState.wallpaperOpen
+        focus: DrawerState.isOpen && !DrawerState.launcherOpen && !DrawerState.clipboardOpen && !DrawerState.keybindsOpen && !DrawerState.skillsOpen && !DrawerState.networkOpen && !DrawerState.dashboardOpen && !DrawerState.wallpaperOpen
         Keys.onEscapePressed: DrawerState.close()
     }
 
@@ -70,6 +72,20 @@ PanelWindow {
         id: clipboardDrawer
         anchors.horizontalCenter: parent.horizontalCenter
         y: Math.round(parent.height * 0.16)
+    }
+
+    // Centered floating palette: searchable Hyprland keybind cheatsheet
+    KeybindsDrawer {
+        id: keybindsDrawer
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: Math.round(parent.height * 0.14)
+    }
+
+    // Centered floating palette: searchable agent skills cheatsheet
+    SkillsDrawer {
+        id: skillsDrawer
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: Math.round(parent.height * 0.14)
     }
 
     // Top drawer: Caelestia-style morphing dashboard and quick settings

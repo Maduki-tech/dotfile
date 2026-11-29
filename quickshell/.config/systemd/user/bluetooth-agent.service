@@ -1,0 +1,12 @@
+[Unit]
+Description=BlueZ pairing agent for Quickshell
+After=dbus.socket
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 %h/.config/quickshell/scripts/bluetooth-agent.py
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target
