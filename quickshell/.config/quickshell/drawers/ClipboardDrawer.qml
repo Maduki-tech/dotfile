@@ -12,23 +12,56 @@ Item {
 
     property string query: ""
     property int selectedIndex: 0
+    property var revealedIds: ({})
+
+    function isRevealed(entryId: string): bool {
+        return !!root.revealedIds[entryId];
+    }
+
+    function toggleReveal(entryId: string): void {
+        const next = Object.assign({}, root.revealedIds);
+        next[entryId] = !next[entryId];
+        root.revealedIds = next;
+    }
+
+    function sensitiveColor(stype: string): color {
+        if (stype === "API Key" || stype === "JWT" || stype === "Private Key")
+            return Theme.urgent;
+        if (stype === "Password")
+            return Theme.warning;
+        return Theme.mauve;
+    }
+
+    function sensitiveIcon(stype: string): string {
+        if (stype === "Email")
+            return "󰇮";
+        if (stype === "API Key" || stype === "JWT")
+            return "󰌋";
+        return "󰌾";
+    }
 
     readonly property var filteredEntries: {
         const list = ClipboardState.entries || [];
         const q = root.query.trim().toLowerCase();
         if (q === "")
             return list;
-        return list.filter(item =>
-            (item.preview || "").toLowerCase().indexOf(q) !== -1
-        );
+        return list.filter(item => {
+            if (item.sensitive && !root.isRevealed(item.id))
+                return (item.sensitiveType || "").toLowerCase().indexOf(q) !== -1;
+            return (item.preview || "").toLowerCase().indexOf(q) !== -1
+                || (item.sensitiveType || "").toLowerCase().indexOf(q) !== -1;
+        });
     }
 
     onIsOpenChanged: {
         if (isOpen) {
             root.query = "";
             root.selectedIndex = 0;
+            root.revealedIds = ({});
             ClipboardState.refresh();
             searchInput.forceActiveFocus();
+        } else {
+            root.revealedIds = ({});
         }
     }
 
@@ -297,14 +330,14 @@ Item {
                         Row {
                             anchors {
                                 left: parent.left
-                                right: delBtn.left
+                                right: rowControls.left
                                 verticalCenter: parent.verticalCenter
                                 leftMargin: Theme.padMd
                                 rightMargin: Theme.padSm
                             }
                             spacing: Theme.padSm
 
-                            // Image thumbnail or text icon
+                            // Image thumbnail or text/sensitive icon
                             Item {
                                 width: rowItem.modelData.isImage ? 68 : 18
                                 height: rowItem.modelData.isImage ? 42 : 18
@@ -335,51 +368,146 @@ Item {
                                 Text {
                                     visible: !rowItem.modelData.isImage
                                     anchors.centerIn: parent
-                                    text: "󰈙"
+                                    text: rowItem.modelData.sensitive
+                                        ? root.sensitiveIcon(rowItem.modelData.sensitiveType)
+                                        : "󰈙"
                                     font.family: Theme.fontFamily
                                     font.pixelSize: Theme.iconSm
-                                    color: rowItem.selected ? Theme.accent : Theme.muted
+                                    color: rowItem.modelData.sensitive
+                                        ? root.sensitiveColor(rowItem.modelData.sensitiveType)
+                                        : (rowItem.selected ? Theme.accent : Theme.muted)
                                 }
                             }
 
-                            Text {
-                                width: parent.width - (rowItem.modelData.isImage ? 76 : 26)
+                            // Sensitive type badge
+                            Rectangle {
+                                id: typeBadge
+                                visible: !!rowItem.modelData.sensitive
                                 anchors.verticalCenter: parent.verticalCenter
-                                elide: Text.ElideRight
-                                maximumLineCount: 1
-                                text: rowItem.modelData.preview
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Theme.fontSm
-                                color: rowItem.selected ? Theme.text : Theme.subtext
+                                height: 20
+                                width: badgeTxt.implicitWidth + 12
+                                radius: Theme.radiusPill
+                                color: Theme.surface0
+                                border.width: 1
+                                border.color: root.sensitiveColor(rowItem.modelData.sensitiveType)
+
+                                Text {
+                                    id: badgeTxt
+                                    anchors.centerIn: parent
+                                    text: rowItem.modelData.sensitiveType || ""
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Theme.fontXs
+                                    font.bold: true
+                                    color: root.sensitiveColor(rowItem.modelData.sensitiveType)
+                                }
+                            }
+
+                            // Masked pill or normal preview text
+                            Item {
+                                readonly property bool masked: !!rowItem.modelData.sensitive && !root.isRevealed(rowItem.modelData.id)
+                                width: parent.width
+                                    - (rowItem.modelData.isImage ? 76 : 26)
+                                    - (typeBadge.visible ? typeBadge.width + Theme.padSm : 0)
+                                height: 24
+                                anchors.verticalCenter: parent.verticalCenter
+
+                                Rectangle {
+                                    visible: parent.masked
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: Math.min(parent.width, maskedTxt.implicitWidth + 16)
+                                    height: 22
+                                    radius: 6
+                                    color: Theme.surface0
+                                    opacity: 0.85
+
+                                    Text {
+                                        id: maskedTxt
+                                        anchors {
+                                            left: parent.left
+                                            right: parent.right
+                                            verticalCenter: parent.verticalCenter
+                                            leftMargin: 8
+                                            rightMargin: 8
+                                        }
+                                        elide: Text.ElideRight
+                                        text: rowItem.modelData.maskedPreview || "••••••••••••••••"
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: Theme.fontSm
+                                        color: Theme.muted
+                                    }
+                                }
+
+                                Text {
+                                    visible: !parent.masked
+                                    width: parent.width
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    elide: Text.ElideRight
+                                    maximumLineCount: 1
+                                    text: rowItem.modelData.preview
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Theme.fontSm
+                                    color: rowItem.selected ? Theme.text : Theme.subtext
+                                }
                             }
                         }
 
-                        Rectangle {
-                            id: delBtn
+                        Row {
+                            id: rowControls
                             anchors {
                                 right: parent.right
                                 rightMargin: Theme.padSm
                                 verticalCenter: parent.verticalCenter
                             }
-                            width: 24
-                            height: 24
-                            radius: Theme.radiusPill
-                            color: delMouse.containsMouse ? Theme.surface2 : "transparent"
+                            spacing: 4
 
-                            Text {
-                                anchors.centerIn: parent
-                                text: "󰅖"
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Theme.fontXs
-                                color: delMouse.containsMouse ? Theme.urgent : Theme.muted
+                            // Reveal / hide toggle for sensitive entries
+                            Rectangle {
+                                visible: !!rowItem.modelData.sensitive
+                                width: 24
+                                height: 24
+                                radius: Theme.radiusPill
+                                color: eyeMouse.containsMouse ? Theme.surface2 : "transparent"
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: root.isRevealed(rowItem.modelData.id) ? "󰈉" : "󰈈"
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Theme.fontSm
+                                    color: root.isRevealed(rowItem.modelData.id)
+                                        ? Theme.accent
+                                        : (eyeMouse.containsMouse ? Theme.text : Theme.muted)
+                                }
+
+                                MouseArea {
+                                    id: eyeMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.toggleReveal(rowItem.modelData.id)
+                                }
                             }
 
-                            MouseArea {
-                                id: delMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: ClipboardState.deleteEntry(rowItem.modelData.rawLine, rowItem.modelData.id)
+                            Rectangle {
+                                width: 24
+                                height: 24
+                                radius: Theme.radiusPill
+                                color: delMouse.containsMouse ? Theme.surface2 : "transparent"
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "󰅖"
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Theme.fontXs
+                                    color: delMouse.containsMouse ? Theme.urgent : Theme.muted
+                                }
+
+                                MouseArea {
+                                    id: delMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: ClipboardState.deleteEntry(rowItem.modelData.rawLine, rowItem.modelData.id)
+                                }
                             }
                         }
                     }

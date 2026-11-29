@@ -54,6 +54,43 @@ Singleton {
             "res = subprocess.run(['cliphist', 'list'], capture_output=True, text=True)\n" +
             "items = []\n" +
             "img_re = re.compile(r'^\\[\\[ binary data .+ (png|jpg|jpeg|webp|bmp|gif) .*\\]\\]$', re.I)\n" +
+            "privkey_re = re.compile(r'-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----')\n" +
+            "jwt_re = re.compile(r'^eyJ[A-Za-z0-9_-]{10,}\\.eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}$')\n" +
+            "apikey_re = re.compile(r'(?:sk-(?:ant-|proj-)?[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AIza[0-9A-Za-z_-]{30,}|AKIA[0-9A-Z]{16}|xox[baprs]-[0-9A-Za-z-]{10,}|glpat-[0-9A-Za-z_-]{20,}|hf_[A-Za-z0-9]{20,}|npm_[A-Za-z0-9]{20,}|[pr]k_(?:live|test)_[A-Za-z0-9]{16,}|Bearer\\s+[A-Za-z0-9._-]{20,})')\n" +
+            "env_key_re = re.compile(r'^[A-Za-z0-9_]*(?:API_?KEY|SECRET|TOKEN|ACCESS_KEY)\\s*[:=]\\s*\\S{8,}', re.I)\n" +
+            "env_pass_re = re.compile(r'^[A-Za-z0-9_]*(?:PASS(?:WORD|WD)?|PWD)\\s*[:=]\\s*\\S{4,}', re.I)\n" +
+            "email_exact_re = re.compile(r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$')\n" +
+            "email_any_re = re.compile(r'(?<![\\w/])([A-Za-z0-9._%+-]+)@([A-Za-z0-9.-]+\\.[A-Za-z]{2,})(?!:)')\n" +
+            "def classify(text):\n" +
+            "    s = text.strip()\n" +
+            "    if not s:\n" +
+            "        return False, '', text\n" +
+            "    if privkey_re.search(s):\n" +
+            "        return True, 'Private Key', '••••••••••••••••••••••••'\n" +
+            "    if jwt_re.match(s):\n" +
+            "        return True, 'JWT', 'eyJ••••••••••••••••••••'\n" +
+            "    if apikey_re.search(s) or env_key_re.match(s):\n" +
+            "        tail = s[-4:] if len(s) >= 12 and ' ' not in s else ''\n" +
+            "        return True, 'API Key', ('••••••••••••••••' + tail) if tail else '••••••••••••••••••••'\n" +
+            "    if env_pass_re.match(s):\n" +
+            "        return True, 'Password', '••••••••••••••••'\n" +
+            "    if email_exact_re.match(s):\n" +
+            "        local, dom = s.split('@', 1)\n" +
+            "        masked = (local[0] if local else '') + '•••••@' + dom\n" +
+            "        return True, 'Email', masked\n" +
+            "    if len(s) <= 120 and email_any_re.search(s) and '://' not in s:\n" +
+            "        masked = email_any_re.sub(lambda m: m.group(1)[:1] + '•••••@' + m.group(2), s)\n" +
+            "        return True, 'Email', masked\n" +
+            "    if 10 <= len(s) <= 64 and not any(c.isspace() for c in s):\n" +
+            "        if not s.startswith(('http://', 'https://', '/', '~', './', '--')) and '/' not in s and '::' not in s:\n" +
+            "            has_lo = any('a' <= c <= 'z' for c in s)\n" +
+            "            has_up = any('A' <= c <= 'Z' for c in s)\n" +
+            "            has_di = any('0' <= c <= '9' for c in s)\n" +
+            "            has_sy = any(not c.isalnum() for c in s)\n" +
+            "            classes = sum([has_lo, has_up, has_di, has_sy])\n" +
+            "            if classes >= 3 and (has_di or has_sy):\n" +
+            "                return True, 'Password', '••••••••••••••••'\n" +
+            "    return False, '', text\n" +
             "for line in res.stdout.splitlines()[:100]:\n" +
             "    if '\\t' not in line:\n" +
             "        continue\n" +
@@ -71,7 +108,10 @@ Singleton {
             "                    f.write(dec.stdout)\n" +
             "            else:\n" +
             "                img_path = ''\n" +
-            "    items.append({'id': cid, 'preview': preview, 'rawLine': line, 'isImage': is_img, 'imagePath': img_path})\n" +
+            "        sensitive, stype, masked = False, '', preview\n" +
+            "    else:\n" +
+            "        sensitive, stype, masked = classify(preview)\n" +
+            "    items.append({'id': cid, 'preview': preview, 'maskedPreview': masked, 'sensitive': sensitive, 'sensitiveType': stype, 'rawLine': line, 'isImage': is_img, 'imagePath': img_path})\n" +
             "print(json.dumps(items))\n"
         ]
         stdout: StdioCollector {
