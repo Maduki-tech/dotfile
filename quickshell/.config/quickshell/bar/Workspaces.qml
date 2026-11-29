@@ -101,8 +101,8 @@ Rectangle {
                         : (isActive
                             ? Theme.accent
                             : (wsMouse.containsMouse
-                                ? Theme.subtext
-                                : (isOccupied ? Theme.muted : Theme.surface1)))
+                                ? (isOccupied ? Theme.text : Theme.subtext)
+                                : (isOccupied ? Theme.lavender : Theme.surface1)))
 
                     Behavior on width {
                         NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic }

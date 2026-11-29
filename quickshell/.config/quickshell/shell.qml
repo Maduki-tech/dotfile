@@ -75,6 +75,14 @@ ShellRoot {
     }
 
     IpcHandler {
+        target: "power"
+        function toggle(): void { DrawerState.toggle("power"); }
+        function open(): void { DrawerState.open("power"); }
+        function close(): void { DrawerState.close(); }
+        function cycle(): void { BatteryState.cycleProfile(); }
+    }
+
+    IpcHandler {
         target: "session"
         function toggle(): void { DrawerState.toggle("session"); }
         function open(): void { DrawerState.open("session"); }

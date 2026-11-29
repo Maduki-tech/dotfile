@@ -113,18 +113,40 @@ Rectangle {
             }
         }
 
-        // Battery indicator
-        Text {
-            visible: BatteryState.present
+        // Battery and power profile indicator (click for power drawer, right-click to cycle profile)
+        Item {
+            width: powerText.implicitWidth
+            height: 20
             anchors.verticalCenter: parent.verticalCenter
-            text: BatteryState.percent + "% " + BatteryState.icon
-            font.family: Theme.fontFamily
-            font.pixelSize: Theme.fontMd
-            color: BatteryState.critical
-                ? Theme.urgent
-                : (BatteryState.warning
-                    ? Theme.warning
-                    : (BatteryState.charging ? Theme.green : Theme.text))
+
+            Text {
+                id: powerText
+                anchors.centerIn: parent
+                text: BatteryState.present
+                    ? BatteryState.profileIcon + " " + BatteryState.percent + "% " + BatteryState.icon
+                    : BatteryState.profileIcon
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontMd
+                color: DrawerState.powerOpen
+                    ? Theme.accent
+                    : (BatteryState.critical
+                        ? Theme.urgent
+                        : (BatteryState.warning
+                            ? Theme.warning
+                            : (BatteryState.charging ? Theme.green : Theme.text)))
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                cursorShape: Qt.PointingHandCursor
+                onClicked: mouse => {
+                    if (mouse.button === Qt.RightButton)
+                        BatteryState.cycleProfile();
+                    else
+                        DrawerState.toggle("power");
+                }
+            }
         }
     }
 }

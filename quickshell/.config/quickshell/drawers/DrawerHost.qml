@@ -14,6 +14,7 @@ PanelWindow {
         || networkDrawer.animatingOrOpen
         || bluetoothDrawer.animatingOrOpen
         || audioDrawer.animatingOrOpen
+        || powerDrawer.animatingOrOpen
         || sessionMenu.animatingOrOpen
     color: "transparent"
 
@@ -49,7 +50,7 @@ PanelWindow {
     Item {
         id: focusScope
         anchors.fill: parent
-        focus: DrawerState.isOpen && !DrawerState.launcherOpen && !DrawerState.networkOpen
+        focus: DrawerState.isOpen && !DrawerState.launcherOpen && !DrawerState.networkOpen && !DrawerState.dashboardOpen
         Keys.onEscapePressed: DrawerState.close()
     }
 
@@ -106,6 +107,17 @@ PanelWindow {
     // Top-right drawer: PipeWire output, input, and per-app sound controls
     AudioDrawer {
         id: audioDrawer
+        anchors {
+            right: parent.right
+            rightMargin: Theme.padSm
+            top: parent.top
+            topMargin: Theme.barHeight - 1
+        }
+    }
+
+    // Top-right drawer: power profiles, battery health, and hardware telemetry
+    PowerDrawer {
+        id: powerDrawer
         anchors {
             right: parent.right
             rightMargin: Theme.padSm
