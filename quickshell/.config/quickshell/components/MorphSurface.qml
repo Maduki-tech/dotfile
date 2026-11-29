@@ -5,7 +5,7 @@ import "../theme"
 Item {
     id: root
 
-    // "top" (morphs out of top bar) or "right" (morphs out of right screen edge)
+    // "top" (morphs out of top bar), "bottom" (morphs out of bottom frame), or "right" (morphs out of right edge)
     property string edge: "top"
     property real bodyWidth: 0
     property real bodyHeight: 0
@@ -19,8 +19,8 @@ Item {
     readonly property real bh: Math.max(0, bodyHeight)
     readonly property real fMax: Math.max(0, filletRadius)
 
-    implicitWidth: edge === "top" ? (bw + fMax * 2) : bw
-    implicitHeight: edge === "top" ? bh : (bh + fMax * 2)
+    implicitWidth: (edge === "top" || edge === "bottom") ? (bw + fMax * 2) : bw
+    implicitHeight: (edge === "top" || edge === "bottom") ? bh : (bh + fMax * 2)
 
     Shape {
         id: topShape
@@ -254,6 +254,124 @@ Item {
                 radiusX: rightShape.f
                 radiusY: rightShape.f
                 direction: PathArc.Clockwise
+            }
+        }
+    }
+
+    Shape {
+        id: bottomShape
+        visible: root.edge === "bottom" && root.bw > 0.5 && root.bh > 0.5
+        anchors.fill: parent
+        preferredRendererType: Shape.CurveRenderer
+        antialiasing: true
+
+        readonly property real f: Math.max(0, Math.min(root.fMax, root.bh / 2))
+        readonly property real r: Math.max(0, Math.min(root.cornerRadius, root.bw / 2, root.bh / 2))
+
+        ShapePath {
+            fillColor: root.fillColor
+            strokeColor: "transparent"
+            strokeWidth: 0
+
+            startX: root.fMax - bottomShape.f
+            startY: root.bh
+
+            PathArc {
+                x: root.fMax
+                y: root.bh - bottomShape.f
+                radiusX: bottomShape.f
+                radiusY: bottomShape.f
+                direction: PathArc.Counterclockwise
+            }
+            PathLine {
+                x: root.fMax
+                y: bottomShape.r
+            }
+            PathArc {
+                x: root.fMax + bottomShape.r
+                y: 0
+                radiusX: bottomShape.r
+                radiusY: bottomShape.r
+                direction: PathArc.Clockwise
+            }
+            PathLine {
+                x: root.fMax + root.bw - bottomShape.r
+                y: 0
+            }
+            PathArc {
+                x: root.fMax + root.bw
+                y: bottomShape.r
+                radiusX: bottomShape.r
+                radiusY: bottomShape.r
+                direction: PathArc.Clockwise
+            }
+            PathLine {
+                x: root.fMax + root.bw
+                y: root.bh - bottomShape.f
+            }
+            PathArc {
+                x: root.fMax + root.bw + bottomShape.f
+                y: root.bh
+                radiusX: bottomShape.f
+                radiusY: bottomShape.f
+                direction: PathArc.Counterclockwise
+            }
+            PathLine {
+                x: root.fMax - bottomShape.f
+                y: root.bh
+            }
+        }
+
+        // Open contour highlight along the morphed outer silhouette only
+        ShapePath {
+            fillColor: "transparent"
+            strokeColor: root.borderWidth > 0 ? root.borderColor : "transparent"
+            strokeWidth: root.borderWidth
+            capStyle: ShapePath.RoundCap
+            joinStyle: ShapePath.RoundJoin
+
+            startX: root.fMax - bottomShape.f
+            startY: root.bh - 0.5
+
+            PathArc {
+                x: root.fMax
+                y: root.bh - bottomShape.f
+                radiusX: bottomShape.f
+                radiusY: bottomShape.f
+                direction: PathArc.Counterclockwise
+            }
+            PathLine {
+                x: root.fMax
+                y: bottomShape.r
+            }
+            PathArc {
+                x: root.fMax + bottomShape.r
+                y: 0.5
+                radiusX: bottomShape.r
+                radiusY: bottomShape.r
+                direction: PathArc.Clockwise
+            }
+            PathLine {
+                x: root.fMax + root.bw - bottomShape.r
+                y: 0.5
+            }
+            PathArc {
+                x: root.fMax + root.bw
+                y: bottomShape.r
+                radiusX: bottomShape.r
+                radiusY: bottomShape.r
+                direction: PathArc.Clockwise
+            }
+            PathLine {
+                x: root.fMax + root.bw
+                y: root.bh - bottomShape.f
+            }
+            PathArc {
+                x: root.fMax + root.bw + bottomShape.f
+                y: root.bh - 0.5
+                radiusX: bottomShape.f
+                radiusY: bottomShape.f
+                direction: PathArc.Counterclockwise
             }
         }
     }

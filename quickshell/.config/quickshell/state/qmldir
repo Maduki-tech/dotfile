@@ -7,3 +7,4 @@ singleton SystemMetricsState 1.0 SystemMetricsState.qml
 singleton NotificationState 1.0 NotificationState.qml
 singleton DrawerState 1.0 DrawerState.qml
 singleton AgentUsageState 1.0 AgentUsageState.qml
+singleton WallpaperState 1.0 WallpaperState.qml

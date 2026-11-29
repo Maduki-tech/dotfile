@@ -12,6 +12,7 @@ PanelWindow {
         || dashboard.animatingOrOpen
         || agentUsage.animatingOrOpen
         || notificationsDrawer.animatingOrOpen
+        || wallpaperDrawer.animatingOrOpen
         || networkDrawer.animatingOrOpen
         || bluetoothDrawer.animatingOrOpen
         || audioDrawer.animatingOrOpen
@@ -51,7 +52,7 @@ PanelWindow {
     Item {
         id: focusScope
         anchors.fill: parent
-        focus: DrawerState.isOpen && !DrawerState.launcherOpen && !DrawerState.networkOpen && !DrawerState.dashboardOpen
+        focus: DrawerState.isOpen && !DrawerState.launcherOpen && !DrawerState.networkOpen && !DrawerState.dashboardOpen && !DrawerState.wallpaperOpen
         Keys.onEscapePressed: DrawerState.close()
     }
 
@@ -145,6 +146,16 @@ PanelWindow {
             verticalCenter: parent.verticalCenter
             right: parent.right
             rightMargin: 0
+        }
+    }
+
+    // Bottom drawer: Caelestia-style morphing wallpaper switcher strip
+    WallpaperDrawer {
+        id: wallpaperDrawer
+        anchors {
+            horizontalCenter: parent.horizontalCenter
+            bottom: parent.bottom
+            bottomMargin: Theme.frameThickness - 1
         }
     }
 }

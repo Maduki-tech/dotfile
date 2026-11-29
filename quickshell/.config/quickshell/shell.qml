@@ -61,6 +61,16 @@ ShellRoot {
     }
 
     IpcHandler {
+        target: "wallpaper"
+        function toggle(): void { DrawerState.toggle("wallpaper"); }
+        function open(): void { DrawerState.open("wallpaper"); }
+        function close(): void { DrawerState.close(); }
+        function next(): void { WallpaperState.nextWallpaper(); }
+        function random(): void { WallpaperState.randomWallpaper(); }
+        function refresh(): void { WallpaperState.refresh(); }
+    }
+
+    IpcHandler {
         target: "network"
         function toggle(): void { DrawerState.toggle("network"); }
         function open(): void { DrawerState.open("network"); }
