@@ -8,11 +8,12 @@ Every top-level package directory mirrors `$HOME` and is deployed with GNU Stow 
 
 ```bash
 cd ~/dotfile
-stow --no-folding --restow -t "$HOME" agents ghostty herdr-app hypr nvim pi quickshell script starship theme zsh
+stow --no-folding --restow -t "$HOME" agents chrome ghostty herdr-app hypr nvim pi quickshell script starship theme zsh
 ```
 
 Packages:
 - `agents/`: `.agents/AGENTS.md`, `.agents/skills/`
+- `chrome/`: `.config/chrome-flags.conf`
 - `ghostty/`: `.config/ghostty/config`
 - `herdr-app/`: `.config/herdr-app/settings.json`, `keys.json`, `layouts/my-main.json`, `mods/my-*`
 - `hypr/`: `.config/hypr/hyprland.conf`, `.config/hypr/hyprland.lua`, `.config/hypr/scripts/laptop-display.sh`

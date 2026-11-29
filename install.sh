@@ -2,7 +2,7 @@
 set -euo pipefail
 
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PACKAGES=(agents ghostty herdr-app hypr nvim pi quickshell script starship theme zsh)
+PACKAGES=(agents chrome ghostty herdr-app hypr nvim pi quickshell script starship theme zsh)
 
 echo "==> Installing official Arch packages"
 mapfile -t PACMAN_PKGS < <(grep -Ev '^\s*(#|$)' "$DOTFILES_DIR/packages.txt")
