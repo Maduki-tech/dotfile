@@ -52,6 +52,15 @@ ShellRoot {
     }
 
     IpcHandler {
+        target: "notifications"
+        function toggle(): void { DrawerState.toggle("notifications"); }
+        function open(): void { DrawerState.open("notifications"); }
+        function close(): void { DrawerState.close(); }
+        function toggleDnd(): void { NotificationState.toggleDnd(); }
+        function clear(): void { NotificationState.clearHistory(); }
+    }
+
+    IpcHandler {
         target: "network"
         function toggle(): void { DrawerState.toggle("network"); }
         function open(): void { DrawerState.open("network"); }

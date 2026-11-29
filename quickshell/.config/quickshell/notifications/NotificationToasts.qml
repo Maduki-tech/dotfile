@@ -8,7 +8,7 @@ import "../components"
 PanelWindow {
     id: notifWindow
 
-    visible: NotificationState.activeModel.count > 0
+    visible: NotificationState.activeModel.count > 0 && !DrawerState.notificationsOpen
     color: "transparent"
 
     anchors {
@@ -68,7 +68,7 @@ PanelWindow {
 
                 onMorphProgressChanged: {
                     if (closing && morphProgress <= 0.01)
-                        NotificationState.dismiss(card.notifId);
+                        NotificationState.dismissToast(card.notifId);
                 }
 
                 readonly property real fillet: 20

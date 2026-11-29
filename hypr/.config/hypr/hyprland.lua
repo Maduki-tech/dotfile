@@ -3,6 +3,7 @@
 local terminal    = "ghostty"
 local launcher    = "qs ipc call launcher toggle"
 local dashboard   = "qs ipc call dashboard toggle"
+local notifications = "qs ipc call notifications toggle"
 local sessionMenu = "qs ipc call session toggle"
 local browser     = "google-chrome-stable"
 local herdr       = "herdr-app"
@@ -136,6 +137,7 @@ hl.window_rule({
 hl.bind(mod .. " + Return",    hl.dsp.exec_cmd(terminal))
 hl.bind(mod .. " + Space",     hl.dsp.exec_cmd(launcher))
 hl.bind(mod .. " + D",         hl.dsp.exec_cmd(dashboard))
+hl.bind(mod .. " + N",         hl.dsp.exec_cmd(notifications))
 hl.bind(mod .. " + Escape",    hl.dsp.exec_cmd(sessionMenu))
 hl.bind(mod .. " + A",         hl.dsp.exec_cmd(herdr))
 hl.bind(mod .. " + B",         hl.dsp.exec_cmd(browser))

@@ -11,6 +11,7 @@ PanelWindow {
         || launcher.animatingOrOpen
         || dashboard.animatingOrOpen
         || agentUsage.animatingOrOpen
+        || notificationsDrawer.animatingOrOpen
         || networkDrawer.animatingOrOpen
         || bluetoothDrawer.animatingOrOpen
         || audioDrawer.animatingOrOpen
@@ -74,6 +75,17 @@ PanelWindow {
     // Top-right drawer: agent quota and daily usage popup
     AgentUsageDrawer {
         id: agentUsage
+        anchors {
+            right: parent.right
+            rightMargin: Theme.padSm
+            top: parent.top
+            topMargin: Theme.barHeight - 1
+        }
+    }
+
+    // Top-right drawer: notification history and Do Not Disturb
+    NotificationsDrawer {
+        id: notificationsDrawer
         anchors {
             right: parent.right
             rightMargin: Theme.padSm
