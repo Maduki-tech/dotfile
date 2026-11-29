@@ -6,22 +6,12 @@ Rectangle {
     id: root
 
     required property var hyprMonitor
-    property int minWorkspaces: 5
+    property int workspacesPerMonitor: 5
+    property int monitorStride: 10
 
-    readonly property int maxWorkspaceId: {
-        let maxId = minWorkspaces;
-        const list = Hyprland.workspaces.values || [];
-        for (let i = 0; i < list.length; i++) {
-            const ws = list[i];
-            if (!ws || ws.id <= 0)
-                continue;
-            if (!root.hyprMonitor || !ws.monitor || ws.monitor === root.hyprMonitor) {
-                if (ws.id > maxId)
-                    maxId = ws.id;
-            }
-        }
-        return maxId;
-    }
+    readonly property int monitorBase: (root.hyprMonitor && root.hyprMonitor.id >= 0)
+        ? root.hyprMonitor.id * root.monitorStride
+        : 0
 
     function workspaceForId(id) {
         const list = Hyprland.workspaces.values || [];
@@ -33,12 +23,20 @@ Rectangle {
         return null;
     }
 
+    function focusWorkspace(id) {
+        if (Hyprland.usingLua)
+            Hyprland.dispatch("hl.dsp.focus({ workspace = " + id + " })");
+        else
+            Hyprland.dispatch("workspace " + id);
+    }
+
     function cycleWorkspace(delta) {
         const activeWs = root.hyprMonitor ? root.hyprMonitor.activeWorkspace : null;
-        const curId = (activeWs && activeWs.id > 0) ? activeWs.id : 1;
-        const maxId = root.maxWorkspaceId;
-        const nextId = (((curId - 1 + delta) % maxId) + maxId) % maxId + 1;
-        Hyprland.dispatch("workspace " + nextId);
+        let curSlot = 1;
+        if (activeWs && activeWs.id > root.monitorBase && activeWs.id <= root.monitorBase + root.workspacesPerMonitor)
+            curSlot = activeWs.id - root.monitorBase;
+        const nextSlot = (((curSlot - 1 + delta) % root.workspacesPerMonitor) + root.workspacesPerMonitor) % root.workspacesPerMonitor + 1;
+        root.focusWorkspace(root.monitorBase + nextSlot);
     }
 
     implicitWidth: wsRow.implicitWidth + Theme.padSm * 2
@@ -65,22 +63,23 @@ Rectangle {
         spacing: 6
 
         Repeater {
-            model: root.maxWorkspaceId
+            model: root.workspacesPerMonitor
 
             Item {
                 id: wsItem
                 required property int index
 
-                readonly property int wsId: index + 1
+                readonly property int slot: index + 1
+                readonly property int wsId: root.monitorBase + slot
                 readonly property var ws: root.workspaceForId(wsId)
-                readonly property bool belongsHere: ws !== null
-                    && (!root.hyprMonitor || !ws.monitor || ws.monitor === root.hyprMonitor)
-                readonly property bool isOccupied: belongsHere && ws.toplevels.values.length > 0
-                readonly property bool isActive: belongsHere && ws.active
-                readonly property bool isUrgent: belongsHere && ws.urgent
+                readonly property bool isOccupied: ws !== null && ws.toplevels.values.length > 0
+                readonly property bool isActive: (root.hyprMonitor
+                    && root.hyprMonitor.activeWorkspace
+                    && root.hyprMonitor.activeWorkspace.id === wsId)
+                    || (ws !== null && ws.active)
+                readonly property bool isUrgent: ws !== null && ws.urgent
 
-                visible: wsId <= root.minWorkspaces || belongsHere
-                width: visible ? (isActive ? 28 : 14) : 0
+                width: isActive ? 28 : 14
                 height: 20
                 anchors.verticalCenter: parent.verticalCenter
 
@@ -117,7 +116,7 @@ Rectangle {
                     Text {
                         anchors.centerIn: parent
                         visible: isActive
-                        text: ws ? ws.name : String(wsId)
+                        text: String(slot)
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontXs
                         font.bold: true
@@ -130,12 +129,7 @@ Rectangle {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (ws)
-                            ws.activate();
-                        else
-                            Hyprland.dispatch("workspace " + wsId);
-                    }
+                    onClicked: root.focusWorkspace(wsId)
                 }
             }
         }

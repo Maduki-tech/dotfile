@@ -25,15 +25,133 @@ hl.env("QT_QPA_PLATFORMTHEME", "gtk3")
 hl.env("BROWSER", browser)
 hl.env("TERMINAL", terminal)
 
--- Autostart
+-- Autostart and clamshell / dock display sync
+local function syncLaptopDisplay()
+    hl.exec_cmd("~/.config/hypr/scripts/laptop-display.sh sync")
+end
+
+-- Per-monitor independent workspaces (5 per monitor, stride 10).
+-- Monitor with id `m` owns Hyprland workspace IDs (m * 10 + 1) .. (m * 10 + 5),
+-- displayed as 1..5 on that monitor's Quickshell bar.
+local workspacesPerMonitor = 5
+local monitorStride = 10
+local configuredMonitors = {}
+
+local function monitorWorkspaceId(mon, slot)
+    return mon.id * monitorStride + slot
+end
+
+local function ensureMonitorWorkspaces(mon)
+    if not mon or mon.id == nil or mon.id < 0 or not mon.name or mon.name == "" then
+        return
+    end
+    local key = mon.name .. ":" .. tostring(mon.id)
+    if configuredMonitors[key] then
+        return
+    end
+
+    local rules = {}
+    local base = mon.id * monitorStride
+    for slot = 1, workspacesPerMonitor do
+        rules[slot] = hl.workspace_rule({
+            workspace  = tostring(base + slot),
+            monitor    = mon.name,
+            persistent = true,
+            default    = (slot == 1),
+        })
+    end
+    configuredMonitors[key] = rules
+end
+
+local function migrateOrphanWorkspaces()
+    for _, ws in ipairs(hl.get_workspaces()) do
+        local mon = ws and ws.monitor
+        if ws and ws.id and ws.id > 0 and mon and mon.id ~= nil and mon.id >= 0 then
+            local base = mon.id * monitorStride
+            if ws.id <= base or ws.id > base + workspacesPerMonitor then
+                local slot = ((ws.id - 1) % monitorStride) + 1
+                if slot > workspacesPerMonitor then
+                    slot = workspacesPerMonitor
+                end
+                local targetId = base + slot
+                for _, win in ipairs(ws:get_windows()) do
+                    hl.dispatch(hl.dsp.window.move({
+                        workspace = targetId,
+                        silent    = true,
+                        window    = win,
+                    }))
+                end
+            end
+        end
+    end
+
+    for _, mon in ipairs(hl.get_monitors()) do
+        if mon and mon.id ~= nil and mon.id >= 0 then
+            local base = mon.id * monitorStride
+            local cur = mon.active_workspace
+            if cur and cur.id and (cur.id <= base or cur.id > base + workspacesPerMonitor) and cur.is_empty then
+                local firstWs = hl.get_workspace(base + 1)
+                if firstWs then
+                    pcall(function() mon:set_workspace(firstWs) end)
+                end
+            end
+        end
+    end
+end
+
+local function syncMonitorWorkspaces()
+    local activeKeys = {}
+    for _, mon in ipairs(hl.get_monitors()) do
+        if mon and mon.id ~= nil and mon.id >= 0 and mon.name and mon.name ~= "" then
+            activeKeys[mon.name .. ":" .. tostring(mon.id)] = true
+        end
+    end
+    for key, rules in pairs(configuredMonitors) do
+        if not activeKeys[key] then
+            for _, rule in ipairs(rules) do
+                pcall(function() rule:set_enabled(false) end)
+            end
+            configuredMonitors[key] = nil
+        end
+    end
+    for _, mon in ipairs(hl.get_monitors()) do
+        ensureMonitorWorkspaces(mon)
+    end
+    migrateOrphanWorkspaces()
+end
+
+local function focusMonitorSlot(slot)
+    local mon = hl.get_active_monitor()
+    if not mon then return end
+    ensureMonitorWorkspaces(mon)
+    hl.dispatch(hl.dsp.focus({ workspace = monitorWorkspaceId(mon, slot) }))
+end
+
+local function moveWindowToMonitorSlot(slot)
+    local mon = hl.get_active_monitor()
+    if not mon then return end
+    ensureMonitorWorkspaces(mon)
+    hl.dispatch(hl.dsp.window.move({ workspace = monitorWorkspaceId(mon, slot) }))
+end
+
+local function syncDisplaysAndWorkspaces()
+    syncLaptopDisplay()
+    syncMonitorWorkspaces()
+end
+
 hl.on("hyprland.start", function()
     hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
     hl.exec_cmd("qs")
     hl.exec_cmd("systemctl --user start hyprpolkitagent")
     hl.exec_cmd("wl-paste --type text --watch cliphist store")
     hl.exec_cmd("wl-paste --type image --watch cliphist store")
+    syncDisplaysAndWorkspaces()
     hl.exec_cmd("~/.config/hypr/scripts/wallpaper.sh restore")
 end)
+
+hl.on("config.reloaded", syncDisplaysAndWorkspaces)
+hl.on("monitor.added",   syncDisplaysAndWorkspaces)
+hl.on("monitor.removed", syncDisplaysAndWorkspaces)
 
 -- Config options
 hl.config({
@@ -98,23 +216,19 @@ hl.animation({ leaf = "windows",    enabled = true, speed = 3, bezier = "quick" 
 hl.animation({ leaf = "workspaces", enabled = true, speed = 4, bezier = "quick", style = "slide" })
 hl.animation({ leaf = "fade",       enabled = true, speed = 2, bezier = "quick" })
 
--- Touchpad gestures (cycle workspaces 1..5, wrapping 5 -> 1 and 1 -> 5)
-local minWorkspaces = 5
-
+-- Touchpad gestures (cycle the focused monitor's 5 workspaces, wrapping 5 -> 1 and 1 -> 5)
 local function cycleWorkspace(delta)
-    local cur = hl.get_active_workspace()
-    local curId = (cur and cur.id and cur.id > 0) and cur.id or 1
-    local curMon = cur and cur.monitor and cur.monitor.name
-    local maxId = minWorkspaces
-    for _, ws in ipairs(hl.get_workspaces()) do
-        if ws.id and ws.id > maxId then
-            if not curMon or not ws.monitor or ws.monitor.name == curMon then
-                maxId = ws.id
-            end
-        end
+    local mon = hl.get_active_monitor()
+    if not mon then return end
+    ensureMonitorWorkspaces(mon)
+    local base = mon.id * monitorStride
+    local cur = mon.active_workspace
+    local curSlot = 1
+    if cur and cur.id and cur.id > base and cur.id <= base + workspacesPerMonitor then
+        curSlot = cur.id - base
     end
-    local nextId = ((curId - 1 + delta) % maxId) + 1
-    hl.dispatch(hl.dsp.focus({ workspace = nextId }))
+    local nextSlot = ((curSlot - 1 + delta) % workspacesPerMonitor) + 1
+    hl.dispatch(hl.dsp.focus({ workspace = base + nextSlot }))
 end
 
 hl.gesture({
@@ -173,13 +287,12 @@ hl.bind(mod .. " + SHIFT + j", hl.dsp.window.move({ direction = "down" }))
 hl.bind(mod .. " + SHIFT + k", hl.dsp.window.move({ direction = "up" }))
 hl.bind(mod .. " + SHIFT + l", hl.dsp.window.move({ direction = "right" }))
 
--- Workspaces
-for i = 1, minWorkspaces do
-    hl.workspace_rule({ workspace = tostring(i), persistent = true })
-end
-for i = 1, 9 do
-    hl.bind(mod .. " + " .. i,           hl.dsp.focus({ workspace = i }))
-    hl.bind(mod .. " + SHIFT + " .. i,   hl.dsp.window.move({ workspace = i }))
+-- Workspaces (5 independent workspaces per monitor)
+syncMonitorWorkspaces()
+for i = 1, workspacesPerMonitor do
+    local slot = i
+    hl.bind(mod .. " + " .. slot,         function() focusMonitorSlot(slot) end)
+    hl.bind(mod .. " + SHIFT + " .. slot, function() moveWindowToMonitorSlot(slot) end)
 end
 
 -- Mouse move/resize
@@ -201,9 +314,9 @@ hl.bind("XF86AudioPrev",         hl.dsp.exec_cmd("qs ipc call media previous"), 
 hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("brightnessctl set 5%+ && qs ipc call osd refreshBrightness"),   { locked = true, repeating = true })
 hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl set 5%- && qs ipc call osd refreshBrightness"),   { locked = true, repeating = true })
 
--- Laptop lid switch (clamshell mode when external monitor is connected)
-hl.bind("switch:on:Lid Switch",  hl.dsp.exec_cmd("~/.config/hypr/scripts/laptop-display.sh off"), { locked = true })
-hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd("~/.config/hypr/scripts/laptop-display.sh on"),  { locked = true })
+-- Laptop lid switch (clamshell mode when docked with external monitors)
+hl.bind("switch:on:Lid Switch",  hl.dsp.exec_cmd("~/.config/hypr/scripts/laptop-display.sh sync"), { locked = true })
+hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd("~/.config/hypr/scripts/laptop-display.sh sync"), { locked = true })
 
 -- Optional local bindings (Superwhisper managed shortcuts and AltGr push-to-talk)
 local home = os.getenv("HOME")
