@@ -11,6 +11,7 @@ PanelWindow {
         || launcher.animatingOrOpen
         || clipboardDrawer.animatingOrOpen
         || dashboard.animatingOrOpen
+        || mediaDrawer.animatingOrOpen
         || agentUsage.animatingOrOpen
         || notificationsDrawer.animatingOrOpen
         || wallpaperDrawer.animatingOrOpen
@@ -74,6 +75,16 @@ PanelWindow {
     // Top drawer: Caelestia-style morphing dashboard and quick settings
     Dashboard {
         id: dashboard
+        anchors {
+            horizontalCenter: parent.horizontalCenter
+            top: parent.top
+            topMargin: Theme.barHeight - 1
+        }
+    }
+
+    // Top drawer: MPRIS media player controls and scrub bar
+    MediaDrawer {
+        id: mediaDrawer
         anchors {
             horizontalCenter: parent.horizontalCenter
             top: parent.top

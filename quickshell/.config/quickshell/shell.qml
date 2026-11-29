@@ -53,6 +53,16 @@ ShellRoot {
     }
 
     IpcHandler {
+        target: "media"
+        function toggle(): void { DrawerState.toggle("media"); }
+        function open(): void { DrawerState.open("media"); }
+        function close(): void { DrawerState.close(); }
+        function playPause(): void { MediaState.togglePlaying(); }
+        function next(): void { MediaState.next(); }
+        function previous(): void { MediaState.previous(); }
+    }
+
+    IpcHandler {
         target: "agentUsage"
         function toggle(): void { DrawerState.toggle("agentUsage"); }
         function open(): void { DrawerState.open("agentUsage"); }

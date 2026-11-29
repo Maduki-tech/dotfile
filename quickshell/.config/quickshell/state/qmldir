@@ -9,3 +9,4 @@ singleton DrawerState 1.0 DrawerState.qml
 singleton AgentUsageState 1.0 AgentUsageState.qml
 singleton WallpaperState 1.0 WallpaperState.qml
 singleton ClipboardState 1.0 ClipboardState.qml
+singleton MediaState 1.0 MediaState.qml

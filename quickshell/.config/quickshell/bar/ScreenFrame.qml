@@ -77,6 +77,10 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 hyprMonitor: barWindow.hyprMonitor
             }
+
+            MediaPill {
+                anchors.verticalCenter: parent.verticalCenter
+            }
         }
 
         // Center zone: clock
