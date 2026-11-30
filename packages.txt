@@ -43,6 +43,10 @@ snap-pac
 ghostty
 neovim
 obsidian
+discord
+obs-studio
+spotify-launcher
+whisper-cpp
 git
 github-cli
 stow
@@ -88,3 +92,13 @@ ffmpeg
 vulkan-icd-loader
 minisign
 librsvg
+
+# Mobile development and Docker
+jdk17-openjdk
+android-tools
+android-udev
+scrcpy
+docker
+docker-compose
+docker-buildx
+lazydocker

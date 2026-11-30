@@ -26,6 +26,9 @@ for _, dir in ipairs({ home .. "/.cargo/bin", home .. "/.local/bin" }) do
     end
 end
 hl.env("PATH", envPath)
+-- /etc/profile.d (android-sdk-cmdline-tools-latest) resets these to /opt/android-sdk, which has no adb/emulator
+hl.env("ANDROID_HOME", home .. "/Android/Sdk")
+hl.env("ANDROID_SDK_ROOT", home .. "/Android/Sdk")
 hl.env("XCURSOR_SIZE", "32")
 hl.env("HYPRCURSOR_SIZE", "32")
 hl.env("XDG_CURRENT_DESKTOP", "Hyprland")
@@ -339,6 +342,15 @@ hl.bind(mod .. " + T",         hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mod .. " + W",         hl.dsp.exec_cmd("~/.config/hypr/scripts/wallpaper.sh next"))
 hl.bind(mod .. " + SHIFT + W", hl.dsp.exec_cmd("qs ipc call wallpaper toggle"))
 hl.bind(mod .. " + SHIFT + E", hl.dsp.exit())
+
+-- OBS (via obs-websocket, works while OBS is unfocused)
+local obsctl = "~/.config/script/obs-ctl.sh"
+hl.bind(mod .. " + F9",  hl.dsp.exec_cmd(obsctl .. " record"))
+hl.bind(mod .. " + F10", hl.dsp.exec_cmd(obsctl .. " stream"))
+hl.bind(mod .. " + F11", hl.dsp.exec_cmd(obsctl .. " mic"))
+for i, name in ipairs({ "Screen", "Screen + Cam", "Camera", "Starting Soon", "BRB", "Ending" }) do
+    hl.bind(mod .. " + F" .. i, hl.dsp.exec_cmd(obsctl .. " scene '" .. name .. "'"))
+end
 
 -- Universal copy / paste / cut (works in terminals and GUI apps)
 hl.bind(mod .. " + C", hl.dsp.send_shortcut({ mods = "CTRL",  key = "Insert" }))

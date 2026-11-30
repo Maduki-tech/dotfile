@@ -1,0 +1,678 @@
+{
+    "name": "Creator",
+    "AuxAudioDevice1": {
+        "name": "Mic",
+        "uuid": "56fbf16e-84f5-5dc9-8b00-2228aeca1c91",
+        "id": "pulse_input_capture",
+        "versioned_id": "pulse_input_capture",
+        "settings": {
+            "device_id": "alsa_input.usb-3142_fifine_Microphone-00.analog-stereo"
+        },
+        "mixers": 1,
+        "volume": 1.0,
+        "balance": 0.5,
+        "enabled": true,
+        "muted": false,
+        "monitoring_type": 0,
+        "sync": 0,
+        "flags": 0
+    },
+    "AuxAudioDevice2": {
+        "name": "Mic (Stream)",
+        "uuid": "e8551d63-f37d-5c7a-adb1-41e00d4571ee",
+        "id": "pulse_input_capture",
+        "versioned_id": "pulse_input_capture",
+        "settings": {
+            "device_id": "alsa_input.usb-3142_fifine_Microphone-00.analog-stereo"
+        },
+        "mixers": 8,
+        "volume": 1.0,
+        "balance": 0.5,
+        "enabled": true,
+        "muted": false,
+        "monitoring_type": 0,
+        "sync": 0,
+        "flags": 0,
+        "filters": [
+            {
+                "name": "Noise Suppression",
+                "uuid": "a66a4f64-9e6f-5a82-9bf7-c33179016a23",
+                "id": "noise_suppress_filter",
+                "versioned_id": "noise_suppress_filter_v2",
+                "settings": {
+                    "method": "rnnoise"
+                },
+                "enabled": true
+            },
+            {
+                "name": "Compressor",
+                "uuid": "0f88f342-c22a-5b84-a594-8bc341ae270e",
+                "id": "compressor_filter",
+                "versioned_id": "compressor_filter",
+                "settings": {
+                    "ratio": 4.0,
+                    "threshold": -18.0,
+                    "attack_time": 6,
+                    "release_time": 60,
+                    "output_gain": 0.0
+                },
+                "enabled": true
+            },
+            {
+                "name": "Limiter",
+                "uuid": "36ac4d32-db40-586a-9582-fd50dde4f916",
+                "id": "limiter_filter",
+                "versioned_id": "limiter_filter",
+                "settings": {
+                    "threshold": -3.0,
+                    "release_time": 60
+                },
+                "enabled": true
+            }
+        ]
+    },
+    "DesktopAudioDevice1": {
+        "name": "Desktop",
+        "uuid": "aa5ef1c3-1b30-5d02-97d6-a53f3d9f88c6",
+        "id": "pipewire_audio_application_capture",
+        "versioned_id": "pipewire_audio_application_capture",
+        "settings": {
+            "CaptureMode": 1,
+            "ExceptApp": true,
+            "apps": [
+                {
+                    "value": "spotify"
+                }
+            ]
+        },
+        "mixers": 10,
+        "volume": 1.0,
+        "balance": 0.5,
+        "enabled": true,
+        "muted": false,
+        "monitoring_type": 0,
+        "sync": 0,
+        "flags": 0
+    },
+    "DesktopAudioDevice2": {
+        "name": "Music (Spotify)",
+        "uuid": "d3ed4888-40db-5391-a510-ef32aeb11c21",
+        "id": "pipewire_audio_application_capture",
+        "versioned_id": "pipewire_audio_application_capture",
+        "settings": {
+            "CaptureMode": 0,
+            "TargetName": "spotify"
+        },
+        "mixers": 12,
+        "volume": 1.0,
+        "balance": 0.5,
+        "enabled": true,
+        "muted": false,
+        "monitoring_type": 0,
+        "sync": 0,
+        "flags": 0
+    },
+    "sources": [
+        {
+            "name": "Screen DP-8",
+            "uuid": "e7a61a40-750b-5fe9-9d4c-15e61544222d",
+            "id": "pipewire-screen-capture-source",
+            "versioned_id": "pipewire-screen-capture-source",
+            "settings": {
+                "ShowCursor": true
+            },
+            "mixers": 0,
+            "volume": 1.0,
+            "balance": 0.5,
+            "enabled": true,
+            "muted": false,
+            "monitoring_type": 0,
+            "sync": 0,
+            "flags": 0
+        },
+        {
+            "name": "Camera",
+            "uuid": "def41330-e4e2-5da3-aa4a-8e5c890dcdfe",
+            "id": "v4l2_input",
+            "versioned_id": "v4l2_input",
+            "settings": {
+                "device_id": "/dev/v4l/by-id/usb-Image+_UGREEN_Camera_4K_LL-0000000001-video-index0",
+                "input": 0,
+                "pixelformat": 1196444237,
+                "resolution": 8246337209400,
+                "framerate": 65596,
+                "buffering": false,
+                "auto_reset": false
+            },
+            "mixers": 0,
+            "volume": 1.0,
+            "balance": 0.5,
+            "enabled": true,
+            "muted": false,
+            "monitoring_type": 0,
+            "sync": 0,
+            "flags": 0,
+            "filters": [
+                {
+                    "name": "Background Blur",
+                    "uuid": "ee44c09d-0dd9-53ca-840f-230059665cc8",
+                    "id": "background_removal",
+                    "versioned_id": "background_removal",
+                    "settings": {
+                        "enable_threshold": true,
+                        "threshold": 0.5,
+                        "blur_background": 8,
+                        "model_select": "models/mediapipe.with_runtime_opt.ort",
+                        "useGPU": "cpu",
+                        "numThreads": 2
+                    },
+                    "enabled": true
+                }
+            ]
+        },
+        {
+            "name": "Background",
+            "uuid": "a5f214ab-15e0-53b2-b23c-78c11f7747e5",
+            "id": "color_source",
+            "versioned_id": "color_source_v3",
+            "settings": {
+                "color": 4280293912,
+                "width": 1920,
+                "height": 1080
+            },
+            "mixers": 0,
+            "volume": 1.0,
+            "balance": 0.5,
+            "enabled": true,
+            "muted": false,
+            "monitoring_type": 0,
+            "sync": 0,
+            "flags": 0
+        },
+        {
+            "name": "Text Starting",
+            "uuid": "202c0217-1e6a-5e11-a84e-c8154fd3aa41",
+            "id": "text_ft2_source",
+            "versioned_id": "text_ft2_source_v2",
+            "settings": {
+                "text": "Starting soon",
+                "font": {
+                    "face": "JetBrainsMono Nerd Font",
+                    "style": "Bold",
+                    "size": 110,
+                    "flags": 1
+                },
+                "color1": 4294967295,
+                "color2": 4294967295,
+                "drop_shadow": true
+            },
+            "mixers": 0,
+            "volume": 1.0,
+            "balance": 0.5,
+            "enabled": true,
+            "muted": false,
+            "monitoring_type": 0,
+            "sync": 0,
+            "flags": 0
+        },
+        {
+            "name": "Text BRB",
+            "uuid": "c2e9cccf-b52f-556a-9e9b-942e747169fc",
+            "id": "text_ft2_source",
+            "versioned_id": "text_ft2_source_v2",
+            "settings": {
+                "text": "Be right back",
+                "font": {
+                    "face": "JetBrainsMono Nerd Font",
+                    "style": "Bold",
+                    "size": 110,
+                    "flags": 1
+                },
+                "color1": 4294967295,
+                "color2": 4294967295,
+                "drop_shadow": true
+            },
+            "mixers": 0,
+            "volume": 1.0,
+            "balance": 0.5,
+            "enabled": true,
+            "muted": false,
+            "monitoring_type": 0,
+            "sync": 0,
+            "flags": 0
+        },
+        {
+            "name": "Text Ending",
+            "uuid": "c580acf9-6dc2-5680-b547-8a44515a24e6",
+            "id": "text_ft2_source",
+            "versioned_id": "text_ft2_source_v2",
+            "settings": {
+                "text": "Thanks for watching",
+                "font": {
+                    "face": "JetBrainsMono Nerd Font",
+                    "style": "Bold",
+                    "size": 110,
+                    "flags": 1
+                },
+                "color1": 4294967295,
+                "color2": 4294967295,
+                "drop_shadow": true
+            },
+            "mixers": 0,
+            "volume": 1.0,
+            "balance": 0.5,
+            "enabled": true,
+            "muted": false,
+            "monitoring_type": 0,
+            "sync": 0,
+            "flags": 0
+        },
+        {
+            "name": "Screen",
+            "uuid": "f0e7be50-0820-5985-84ca-29ddc681b8fa",
+            "id": "scene",
+            "versioned_id": "scene",
+            "settings": {
+                "id_counter": 1,
+                "custom_size": false,
+                "items": [
+                    {
+                        "name": "Screen DP-8",
+                        "source_uuid": "e7a61a40-750b-5fe9-9d4c-15e61544222d",
+                        "id": 1,
+                        "visible": true,
+                        "locked": false,
+                        "rot": 0.0,
+                        "pos": {
+                            "x": 0,
+                            "y": 0
+                        },
+                        "scale": {
+                            "x": 1.0,
+                            "y": 1.0
+                        },
+                        "align": 5,
+                        "bounds_type": 2,
+                        "bounds_align": 0,
+                        "bounds": {
+                            "x": 1920,
+                            "y": 1080
+                        },
+                        "bounds_crop": false
+                    }
+                ]
+            },
+            "mixers": 0,
+            "volume": 1.0,
+            "balance": 0.5,
+            "enabled": true,
+            "muted": false,
+            "monitoring_type": 0,
+            "sync": 0,
+            "flags": 0,
+            "hotkeys": {
+                "OBSBasic.SelectScene": []
+            }
+        },
+        {
+            "name": "Screen + Cam",
+            "uuid": "bf31651f-b8d9-5556-9396-783dc5cb905c",
+            "id": "scene",
+            "versioned_id": "scene",
+            "settings": {
+                "id_counter": 2,
+                "custom_size": false,
+                "items": [
+                    {
+                        "name": "Screen DP-8",
+                        "source_uuid": "e7a61a40-750b-5fe9-9d4c-15e61544222d",
+                        "id": 1,
+                        "visible": true,
+                        "locked": false,
+                        "rot": 0.0,
+                        "pos": {
+                            "x": 0,
+                            "y": 0
+                        },
+                        "scale": {
+                            "x": 1.0,
+                            "y": 1.0
+                        },
+                        "align": 5,
+                        "bounds_type": 2,
+                        "bounds_align": 0,
+                        "bounds": {
+                            "x": 1920,
+                            "y": 1080
+                        },
+                        "bounds_crop": false
+                    },
+                    {
+                        "name": "Camera",
+                        "source_uuid": "def41330-e4e2-5da3-aa4a-8e5c890dcdfe",
+                        "id": 2,
+                        "visible": true,
+                        "locked": false,
+                        "rot": 0.0,
+                        "pos": {
+                            "x": 1416,
+                            "y": 786
+                        },
+                        "scale": {
+                            "x": 1.0,
+                            "y": 1.0
+                        },
+                        "align": 5,
+                        "bounds_type": 2,
+                        "bounds_align": 0,
+                        "bounds": {
+                            "x": 480,
+                            "y": 270
+                        },
+                        "bounds_crop": false
+                    }
+                ]
+            },
+            "mixers": 0,
+            "volume": 1.0,
+            "balance": 0.5,
+            "enabled": true,
+            "muted": false,
+            "monitoring_type": 0,
+            "sync": 0,
+            "flags": 0,
+            "hotkeys": {
+                "OBSBasic.SelectScene": []
+            }
+        },
+        {
+            "name": "Camera",
+            "uuid": "def41330-e4e2-5da3-aa4a-8e5c890dcdfe",
+            "id": "scene",
+            "versioned_id": "scene",
+            "settings": {
+                "id_counter": 1,
+                "custom_size": false,
+                "items": [
+                    {
+                        "name": "Camera",
+                        "source_uuid": "def41330-e4e2-5da3-aa4a-8e5c890dcdfe",
+                        "id": 1,
+                        "visible": true,
+                        "locked": false,
+                        "rot": 0.0,
+                        "pos": {
+                            "x": 0,
+                            "y": 0
+                        },
+                        "scale": {
+                            "x": 1.0,
+                            "y": 1.0
+                        },
+                        "align": 5,
+                        "bounds_type": 2,
+                        "bounds_align": 0,
+                        "bounds": {
+                            "x": 1920,
+                            "y": 1080
+                        },
+                        "bounds_crop": false
+                    }
+                ]
+            },
+            "mixers": 0,
+            "volume": 1.0,
+            "balance": 0.5,
+            "enabled": true,
+            "muted": false,
+            "monitoring_type": 0,
+            "sync": 0,
+            "flags": 0,
+            "hotkeys": {
+                "OBSBasic.SelectScene": []
+            }
+        },
+        {
+            "name": "Starting Soon",
+            "uuid": "21e78a7b-4c2f-592e-bbb4-fa6d275bc501",
+            "id": "scene",
+            "versioned_id": "scene",
+            "settings": {
+                "id_counter": 2,
+                "custom_size": false,
+                "items": [
+                    {
+                        "name": "Background",
+                        "source_uuid": "a5f214ab-15e0-53b2-b23c-78c11f7747e5",
+                        "id": 1,
+                        "visible": true,
+                        "locked": false,
+                        "rot": 0.0,
+                        "pos": {
+                            "x": 0,
+                            "y": 0
+                        },
+                        "scale": {
+                            "x": 1.0,
+                            "y": 1.0
+                        },
+                        "align": 5,
+                        "bounds_type": 2,
+                        "bounds_align": 0,
+                        "bounds": {
+                            "x": 1920,
+                            "y": 1080
+                        },
+                        "bounds_crop": false
+                    },
+                    {
+                        "name": "Text Starting",
+                        "source_uuid": "202c0217-1e6a-5e11-a84e-c8154fd3aa41",
+                        "id": 2,
+                        "visible": true,
+                        "locked": false,
+                        "rot": 0.0,
+                        "pos": {
+                            "x": 960,
+                            "y": 540
+                        },
+                        "scale": {
+                            "x": 1.0,
+                            "y": 1.0
+                        },
+                        "align": 0,
+                        "bounds_type": 0,
+                        "bounds_align": 0,
+                        "bounds": {
+                            "x": 1920,
+                            "y": 1080
+                        },
+                        "bounds_crop": false
+                    }
+                ]
+            },
+            "mixers": 0,
+            "volume": 1.0,
+            "balance": 0.5,
+            "enabled": true,
+            "muted": false,
+            "monitoring_type": 0,
+            "sync": 0,
+            "flags": 0,
+            "hotkeys": {
+                "OBSBasic.SelectScene": []
+            }
+        },
+        {
+            "name": "BRB",
+            "uuid": "52457b8d-1c2a-504e-8e3c-64dcf0d743ae",
+            "id": "scene",
+            "versioned_id": "scene",
+            "settings": {
+                "id_counter": 2,
+                "custom_size": false,
+                "items": [
+                    {
+                        "name": "Background",
+                        "source_uuid": "a5f214ab-15e0-53b2-b23c-78c11f7747e5",
+                        "id": 1,
+                        "visible": true,
+                        "locked": false,
+                        "rot": 0.0,
+                        "pos": {
+                            "x": 0,
+                            "y": 0
+                        },
+                        "scale": {
+                            "x": 1.0,
+                            "y": 1.0
+                        },
+                        "align": 5,
+                        "bounds_type": 2,
+                        "bounds_align": 0,
+                        "bounds": {
+                            "x": 1920,
+                            "y": 1080
+                        },
+                        "bounds_crop": false
+                    },
+                    {
+                        "name": "Text BRB",
+                        "source_uuid": "c2e9cccf-b52f-556a-9e9b-942e747169fc",
+                        "id": 2,
+                        "visible": true,
+                        "locked": false,
+                        "rot": 0.0,
+                        "pos": {
+                            "x": 960,
+                            "y": 540
+                        },
+                        "scale": {
+                            "x": 1.0,
+                            "y": 1.0
+                        },
+                        "align": 0,
+                        "bounds_type": 0,
+                        "bounds_align": 0,
+                        "bounds": {
+                            "x": 1920,
+                            "y": 1080
+                        },
+                        "bounds_crop": false
+                    }
+                ]
+            },
+            "mixers": 0,
+            "volume": 1.0,
+            "balance": 0.5,
+            "enabled": true,
+            "muted": false,
+            "monitoring_type": 0,
+            "sync": 0,
+            "flags": 0,
+            "hotkeys": {
+                "OBSBasic.SelectScene": []
+            }
+        },
+        {
+            "name": "Ending",
+            "uuid": "a46b38ae-ebc3-5953-b713-5db61455cd74",
+            "id": "scene",
+            "versioned_id": "scene",
+            "settings": {
+                "id_counter": 2,
+                "custom_size": false,
+                "items": [
+                    {
+                        "name": "Background",
+                        "source_uuid": "a5f214ab-15e0-53b2-b23c-78c11f7747e5",
+                        "id": 1,
+                        "visible": true,
+                        "locked": false,
+                        "rot": 0.0,
+                        "pos": {
+                            "x": 0,
+                            "y": 0
+                        },
+                        "scale": {
+                            "x": 1.0,
+                            "y": 1.0
+                        },
+                        "align": 5,
+                        "bounds_type": 2,
+                        "bounds_align": 0,
+                        "bounds": {
+                            "x": 1920,
+                            "y": 1080
+                        },
+                        "bounds_crop": false
+                    },
+                    {
+                        "name": "Text Ending",
+                        "source_uuid": "c580acf9-6dc2-5680-b547-8a44515a24e6",
+                        "id": 2,
+                        "visible": true,
+                        "locked": false,
+                        "rot": 0.0,
+                        "pos": {
+                            "x": 960,
+                            "y": 540
+                        },
+                        "scale": {
+                            "x": 1.0,
+                            "y": 1.0
+                        },
+                        "align": 0,
+                        "bounds_type": 0,
+                        "bounds_align": 0,
+                        "bounds": {
+                            "x": 1920,
+                            "y": 1080
+                        },
+                        "bounds_crop": false
+                    }
+                ]
+            },
+            "mixers": 0,
+            "volume": 1.0,
+            "balance": 0.5,
+            "enabled": true,
+            "muted": false,
+            "monitoring_type": 0,
+            "sync": 0,
+            "flags": 0,
+            "hotkeys": {
+                "OBSBasic.SelectScene": []
+            }
+        }
+    ],
+    "groups": [],
+    "scene_order": [
+        {
+            "name": "Screen"
+        },
+        {
+            "name": "Screen + Cam"
+        },
+        {
+            "name": "Camera"
+        },
+        {
+            "name": "Starting Soon"
+        },
+        {
+            "name": "BRB"
+        },
+        {
+            "name": "Ending"
+        }
+    ],
+    "current_scene": "Screen",
+    "current_program_scene": "Screen",
+    "current_transition": "Fade",
+    "transition_duration": 300,
+    "transitions": [],
+    "preview_locked": false,
+    "scaling_enabled": false,
+    "version": 2
+}

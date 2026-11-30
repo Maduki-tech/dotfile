@@ -91,6 +91,15 @@ ShellRoot {
     }
 
     IpcHandler {
+        target: "docker"
+        function toggle(): void { DrawerState.toggle("docker"); }
+        function open(): void { DrawerState.open("docker"); }
+        function close(): void { DrawerState.close(); }
+        function refresh(): void { DockerState.refresh(); }
+        function lazydocker(): void { DockerState.openLazyDocker(); }
+    }
+
+    IpcHandler {
         target: "notifications"
         function toggle(): void { DrawerState.toggle("notifications"); }
         function open(): void { DrawerState.open("notifications"); }

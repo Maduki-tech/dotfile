@@ -12,7 +12,7 @@ Item {
     property real morphProgress: isOpen ? 1 : 0
     readonly property bool animatingOrOpen: isOpen || morphProgress > 0.005
 
-    readonly property var pageIds: ["overview", "network", "bluetooth", "audio", "power", "agents"]
+    readonly property var pageIds: ["overview", "network", "bluetooth", "audio", "power", "agents", "docker"]
     property int activeIndex: 0
     readonly property string activePage: pageIds[activeIndex]
 
@@ -45,7 +45,7 @@ Item {
         }
     }
 
-    readonly property real targetWidth: 460
+    readonly property real targetWidth: 484
     readonly property real rawTargetHeight: contentCol.implicitHeight + Theme.padLg * 2
     property real smoothHeight: rawTargetHeight
     readonly property real currentWidth: targetWidth * (0.52 + 0.48 * morphProgress)
@@ -89,6 +89,7 @@ Item {
         if (pageId === "bluetooth") return BluetoothState.icon !== "" ? BluetoothState.icon : "";
         if (pageId === "audio") return AudioState.icon;
         if (pageId === "power") return BatteryState.profileIcon;
+        if (pageId === "docker") return "";
         return "󰚩";
     }
 
@@ -98,6 +99,7 @@ Item {
         if (pageId === "bluetooth") return "BT";
         if (pageId === "audio") return "Sound";
         if (pageId === "power") return "Power";
+        if (pageId === "docker") return "Docker";
         return "Agents";
     }
 
@@ -118,6 +120,12 @@ Item {
             if (AgentUsageState.maxUsedPercent >= 90) return Theme.urgent;
             if (AgentUsageState.maxUsedPercent >= 75) return Theme.warning;
             return Theme.accent;
+        }
+        if (pageId === "docker") {
+            if (!DockerState.available) return Theme.muted;
+            if (DockerState.runningCount > 0) return Theme.green;
+            if (DockerState.pausedCount > 0) return Theme.warning;
+            return Theme.subtext;
         }
         return Theme.accent;
     }
@@ -169,7 +177,7 @@ Item {
         Keys.onPressed: event => {
             if (root.activePage === "network" && networkPanel.hasActivePrompt)
                 return;
-            if (event.key >= Qt.Key_1 && event.key <= Qt.Key_6) {
+            if (event.key >= Qt.Key_1 && event.key <= Qt.Key_7) {
                 root.activeIndex = event.key - Qt.Key_1;
                 event.accepted = true;
             }
@@ -1021,6 +1029,14 @@ Item {
                 id: agentUsagePanel
                 visible: root.activePage === "agents"
                 active: root.isOpen && root.activePage === "agents"
+                width: parent.width
+            }
+
+            // Page 6: Docker containers
+            DockerPanel {
+                id: dockerPanel
+                visible: root.activePage === "docker"
+                active: root.isOpen && root.activePage === "docker"
                 width: parent.width
             }
         }

@@ -15,6 +15,7 @@ PanelWindow {
         || dashboard.animatingOrOpen
         || mediaDrawer.animatingOrOpen
         || agentUsage.animatingOrOpen
+        || dockerDrawer.animatingOrOpen
         || notificationsDrawer.animatingOrOpen
         || wallpaperDrawer.animatingOrOpen
         || networkDrawer.animatingOrOpen
@@ -111,6 +112,17 @@ PanelWindow {
     // Top-right drawer: agent quota and daily usage popup
     AgentUsageDrawer {
         id: agentUsage
+        anchors {
+            right: parent.right
+            rightMargin: Theme.padSm
+            top: parent.top
+            topMargin: Theme.barHeight - 1
+        }
+    }
+
+    // Top-right drawer: Docker containers and LazyDocker trigger
+    DockerDrawer {
+        id: dockerDrawer
         anchors {
             right: parent.right
             rightMargin: Theme.padSm

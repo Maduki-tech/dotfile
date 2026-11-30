@@ -20,7 +20,8 @@ Packages:
 - `nvim/`: `.config/nvim/` (LazyVim)
 - `pi/`: `.pi/agent/settings.json`, `agents/`, `extensions/`, `themes/`, `AGENTS.md`
 - `quickshell/`: `.config/quickshell/` (Caelestia-style pure-QML bar, launcher, dashboard, OSD, notifications, session menu)
-- `script/`: `.config/script/herdr-app-sessiongod.sh`
+- `script/`: `.config/script/herdr-app-sessiongod.sh`, `.config/script/obs-ctl.sh` (Hyprland Super+F1..F11 to OBS via obs-websocket)
+- `obs/` (not stowed): seed `basic/profiles/Creator/` and `basic/scenes/Creator.json`, copied by `install.sh` with no clobber because OBS rewrites its files on save. The stream key (`service.json`) stays out of git.
 - `starship/`: `.config/starship.toml`
 - `theme/`: `.config/gtk-3.0/settings.ini`, `.config/gtk-4.0/settings.ini`, `.config/xdg-desktop-portal/hyprland-portals.conf`
 - `zsh/`: `.zshrc`, `.zprofile`

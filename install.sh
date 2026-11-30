@@ -8,17 +8,21 @@ echo "==> Installing official Arch packages"
 mapfile -t PACMAN_PKGS < <(grep -Ev '^\s*(#|$)' "$DOTFILES_DIR/packages.txt")
 sudo pacman -Syu --needed --noconfirm "${PACMAN_PKGS[@]}"
 
-echo "==> Installing AUR packages (yay-bin, google-chrome, antigravity-cli, limine-snapper-sync)"
+echo "==> Installing AUR packages (yay-bin, google-chrome, antigravity-cli, limine-snapper-sync, android-sdk-cmdline-tools-latest)"
 if ! command -v yay >/dev/null 2>&1; then
   tmp_yay="$(mktemp -d)"
   git clone https://aur.archlinux.org/yay-bin.git "$tmp_yay/yay-bin"
   (cd "$tmp_yay/yay-bin" && makepkg -si --noconfirm)
   rm -rf "$tmp_yay"
 fi
-yay -S --needed --noconfirm google-chrome antigravity-cli limine-snapper-sync
+yay -S --needed --noconfirm google-chrome antigravity-cli limine-snapper-sync android-sdk-cmdline-tools-latest
+yay -S --needed --noconfirm obs-pipewire-audio-capture obs-backgroundremoval obs-cmd
 
 echo "==> Enabling core services"
-sudo systemctl enable --now NetworkManager bluetooth power-profiles-daemon ufw sshd tailscaled snapper-timeline.timer snapper-cleanup.timer limine-snapper-sync.service
+sudo systemctl enable --now NetworkManager bluetooth power-profiles-daemon ufw sshd tailscaled docker snapper-timeline.timer snapper-cleanup.timer limine-snapper-sync.service
+sudo usermod -aG docker,kvm "$USER"
+echo "fs.inotify.max_user_watches=524288" | sudo tee /etc/sysctl.d/99-expo-inotify.conf >/dev/null
+sudo sysctl --system >/dev/null
 sudo ufw allow in on tailscale0 to any port 22 proto tcp
 sudo ufw allow 41641/udp
 sudo tailscale set --operator="$USER"
@@ -62,6 +66,9 @@ cd "$DOTFILES_DIR"
 git -C "$DOTFILES_DIR" config core.hooksPath .githooks || true
 stow --no-folding --restow -t "$HOME" "${PACKAGES[@]}"
 ln -sfn "$HOME/.agents/AGENTS.md" "$HOME/.pi/agent/AGENTS.md"
+# OBS rewrites its config files on save, so seed them (no clobber) instead of stowing.
+mkdir -p "$HOME/.config/obs-studio/basic"
+cp -rn "$DOTFILES_DIR/obs/basic/." "$HOME/.config/obs-studio/basic/"
 systemctl --user daemon-reload || true
 systemctl --user enable --now bluetooth-agent.service || true
 
@@ -80,6 +87,31 @@ if command -v rustup >/dev/null 2>&1; then
   rustup component add rust-analyzer
 fi
 
+echo "==> Configuring Android SDK and EAS CLI"
+if ! command -v eas >/dev/null 2>&1; then
+  npm install -g --prefix "$HOME/.local" eas-cli
+fi
+if [[ -x /opt/android-sdk/cmdline-tools/latest/bin/sdkmanager ]]; then
+  export JAVA_HOME="/usr/lib/jvm/java-17-openjdk"
+  export ANDROID_HOME="$HOME/Android/Sdk"
+  export ANDROID_SDK_ROOT="$ANDROID_HOME"
+  mkdir -p "$ANDROID_HOME"
+  yes | /opt/android-sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
+  /opt/android-sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root="$ANDROID_HOME" \
+    "cmdline-tools;latest" \
+    "platform-tools" \
+    "emulator" \
+    "platforms;android-35" \
+    "build-tools;35.0.0" \
+    "system-images;android-35;google_apis_playstore;x86_64"
+  if [[ ! -d "$HOME/.android/avd/pixel_7.avd" ]]; then
+    echo "no" | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd \
+      -n pixel_7 \
+      -k "system-images;android-35;google_apis_playstore;x86_64" \
+      -d "pixel_7" --force
+  fi
+fi
+
 echo "==> Installing Claude Code, Pi, and Superwhisper"
 export PATH="$HOME/.local/bin:$HOME/.pi/agent/bin:$PATH"
 if ! command -v claude >/dev/null 2>&1; then
@@ -91,6 +123,38 @@ fi
 if ! command -v superwhisper >/dev/null 2>&1; then
   touch "$HOME/.config/hypr/bindings.lua"
   curl -fsSL https://tux.superwhisper.com/install.sh | sh
+fi
+
+echo "==> Installing ArtCraft suite and Whisper English base model"
+mkdir -p "$HOME/.local/opt/artcraft" "$HOME/.local/bin" "$HOME/.local/share/whisper"
+install_artcraft_app() {
+  local app="$1"
+  local tag="$2"
+  local ver="${tag#v}"
+  if command -v "${app}-cli" >/dev/null 2>&1; then
+    return 0
+  fi
+  local url="https://github.com/storytold/${app}/releases/download/${tag}/${app}-${ver}-linux-x86_64.tar.gz"
+  local tmp_dir
+  tmp_dir="$(mktemp -d)"
+  curl -fSL "$url" -o "$tmp_dir/${app}.tar.gz"
+  rm -rf "$HOME/.local/opt/artcraft/${app}"
+  mkdir -p "$HOME/.local/opt/artcraft/${app}"
+  tar -xzf "$tmp_dir/${app}.tar.gz" --strip-components=1 -C "$HOME/.local/opt/artcraft/${app}"
+  rm -rf "$tmp_dir"
+  for bin in "$HOME/.local/opt/artcraft/${app}/bin/"*; do
+    ln -sfn "$bin" "$HOME/.local/bin/$(basename "$bin")"
+  done
+  if [[ -d "$HOME/.local/opt/artcraft/${app}/share" ]]; then
+    cp -rn "$HOME/.local/opt/artcraft/${app}/share/." "$HOME/.local/share/" 2>/dev/null || true
+  fi
+}
+install_artcraft_app photocraft v0.23.1
+install_artcraft_app filmcraft v0.21.0
+install_artcraft_app effectcraft v0.26.0
+install_artcraft_app soundcraft v0.21.0
+if [[ ! -f "$HOME/.local/share/whisper/ggml-base.en.bin" ]]; then
+  curl -fSL "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin" -o "$HOME/.local/share/whisper/ggml-base.en.bin"
 fi
 
 echo "==> Installing Pi extension dependencies and packages"

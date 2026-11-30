@@ -103,6 +103,63 @@ PanelWindow {
                 barWindow: barWindow
             }
 
+            // Docker containers trigger (left-click: drawer, right-click: LazyDocker)
+            Rectangle {
+                width: DockerState.runningCount > 0 ? dockerBtnRow.implicitWidth + 16 : 28
+                height: 28
+                radius: Theme.radiusPill
+                anchors.verticalCenter: parent.verticalCenter
+                color: DrawerState.dockerOpen
+                    ? Theme.accent
+                    : (dockerMouse.containsMouse ? Theme.surface1 : Theme.surface0)
+
+                Behavior on color {
+                    ColorAnimation { duration: Theme.animFast }
+                }
+
+                Row {
+                    id: dockerBtnRow
+                    anchors.centerIn: parent
+                    spacing: 4
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: ""
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.iconMd
+                        color: DrawerState.dockerOpen
+                            ? Theme.accentText
+                            : (DockerState.runningCount > 0
+                                ? Theme.green
+                                : (DockerState.pausedCount > 0 ? Theme.warning : Theme.subtext))
+                    }
+
+                    Text {
+                        visible: DockerState.runningCount > 0
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: String(DockerState.runningCount)
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontXs
+                        font.bold: true
+                        color: DrawerState.dockerOpen ? Theme.accentText : Theme.green
+                    }
+                }
+
+                MouseArea {
+                    id: dockerMouse
+                    anchors.fill: parent
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: mouse => {
+                        if (mouse.button === Qt.RightButton)
+                            DockerState.openLazyDocker();
+                        else
+                            DrawerState.toggle("docker");
+                    }
+                }
+            }
+
             // Agent usage popup trigger
             Rectangle {
                 width: 28

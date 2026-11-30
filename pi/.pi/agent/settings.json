@@ -2,8 +2,8 @@
   "collapseChangelog": true,
   "quietStartup": true,
   "theme": "catppuccin-macchiato",
-  "defaultProvider": "antigravity",
-  "defaultModel": "gemini-4-neon",
+  "defaultProvider": "claude-code",
+  "defaultModel": "claude-opus-5-5",
   "defaultThinkingLevel": "medium",
   "hideThinkingBlock": true,
   "markdown": {

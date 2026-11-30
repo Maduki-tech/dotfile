@@ -1,9 +1,8 @@
-# Ensure user-local binaries are on PATH for login sessions and Hyprland
-typeset -U path
-path=("$HOME/.local/bin" "$HOME/.cargo/bin" $path)
-export PATH
+# Ensure user-local binaries and mobile dev SDKs are configured for login sessions and Hyprland
+export JAVA_HOME="/usr/lib/jvm/java-17-openjdk"
+export ANDROID_HOME="$HOME/Android/Sdk"
+export ANDROID_SDK_ROOT="$ANDROID_HOME"
 
-# Start Hyprland automatically on TTY1
-if [[ -z "${DISPLAY:-}" && -z "${WAYLAND_DISPLAY:-}" && "$(tty)" == "/dev/tty1" ]]; then
-  exec Hyprland
-fi
+typeset -U path
+path=("$HOME/.local/bin" "$HOME/.cargo/bin" "$ANDROID_HOME/cmdline-tools/latest/bin" "$ANDROID_HOME/emulator" "$ANDROID_HOME/platform-tools" $path)
+export PATH

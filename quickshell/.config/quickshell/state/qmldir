@@ -13,3 +13,4 @@ singleton MediaState 1.0 MediaState.qml
 singleton KeybindsState 1.0 KeybindsState.qml
 singleton SkillsState 1.0 SkillsState.qml
 singleton ScreenshotState 1.0 ScreenshotState.qml
+singleton DockerState 1.0 DockerState.qml
