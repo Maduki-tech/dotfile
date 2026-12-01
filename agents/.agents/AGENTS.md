@@ -26,3 +26,7 @@ When running in Pi and following skills written for Claude Code (such as Matt Po
 - Use `tasks` for parallel foreground subagents (such as `code-review`), `background: true` for async background subagents (such as `research` or concurrent `implement-spec` workers), and `worktree: true` with `baseBranch` when a task needs its own git worktree and branch.
 - Use `subagent_tasks` (`list`, `status`, `wait`, `cancel`, `cleanup`) to inspect background tasks or remove finished worktrees after merging.
 - Map `call the Skill tool with "<name>"` to reading and following `~/.agents/skills/<name>/SKILL.md`.
+
+## File visibility lag in Pi
+
+Files written in one tool can take up to about 45 seconds to appear to another (shell to `read`, or `write` to shell). Plan for it: write images or files, continue with other work, then read them. When content must be correct immediately, write and run it in the same `bash` call with a heredoc.

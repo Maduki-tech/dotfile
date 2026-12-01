@@ -83,6 +83,7 @@ clang
 cmake
 imagemagick
 python-pip
+shellcheck
 
 # Superwhisper dictation dependencies
 python-gobject

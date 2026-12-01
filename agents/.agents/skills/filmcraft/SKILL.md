@@ -57,6 +57,16 @@ filmcraft-cli mcp --bridge 127.0.0.1:9886
 
 Core MCP loop: call `doc_inspect` or `sequence_inspect` to get clip and track IDs, run edits with `command_run` or `command_batch`, verify frames with `render_frame`, and revert mistakes with `edit.undo`.
 
+## Gotchas
+
+- New project: `filmcraft-cli exec file.newProject '{"name":"x"}'` then `exec file.saveAs '{"path":"edit/x.fcproj"}'`. Import with `file.import` inside a `run` script; the `import` subcommand does not persist into the project.
+- `timeline.place` `sourceIn`/`duration` as `{"frame":n}` count in the clip's own rate (a WAV is 24fps), so audio drifts. Pass `{"seconds":x}`.
+- Item and sequence IDs change on every rebuild. Resolve them by name from `inspect project` (`root.children[].item`).
+- Media paths are stored relative to the `.fcproj`. A copy elsewhere renders "MEDIA NOT FOUND"; render and export from the project's own folder.
+- Effects appended with `effects.apply` take indices from 3 up (0 to 2 are motion, opacity, time_remap). Keyframe with `effects.setParam` `"time":ticks,"keyframe":true`; 254016000000 ticks per second.
+- `export --settings` rejects `loudnessLufs`. Set loudness in SoundCraft before the edit.
+- Exports take about 1.4x realtime for 1080p60 and 0.3x with `--scale 0.5 --quality 60` drafts.
+
 ## YouTube project defaults
 
 - Main timeline: 1920x1080, 60fps, 16:9, exported to `export/main.mp4`.

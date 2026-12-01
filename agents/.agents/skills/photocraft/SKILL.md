@@ -57,6 +57,12 @@ Rules for MCP roots:
 
 For live visual editing in Bridge mode, start the desktop app with `--control <port>` and pass root flags to the desktop app, not to `photocraft-cli mcp --bridge`.
 
+## Gotchas
+
+- `select.subject` on a webcam frame keeps wall patches next to raised arms. Subtract them with `select.rect` `"mode":"subtract"` before `select.refineEdge`, then `layer.new.layerViaCopy` and delete the Background layer for a transparent cutout.
+- Thumbnail text: `Inter` with `"fontStyle":"Black"` is installed; add `layer.layerStyle.stroke` (black, 10px, outside) for readability.
+- `file.placeEmbedded` with `"fit":false` and a `scale` %, then `edit.transform` `rotate` for tilted screenshots.
+
 ## YouTube thumbnail defaults
 
 - Canvas size: 1280x720 PNG saved to `export/thumbnail.png`, layered master saved to `thumbnails/thumbnail.pcraft`.

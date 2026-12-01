@@ -61,9 +61,18 @@ soundcraft-cli mcp \
 
 For live Bridge mode, launch `soundcraft --control 7979 audio/mix.scraft` and call it via `soundcraft-cli app --port 7979` or `soundcraft-cli mcp --connect 7979`.
 
+## Gotchas
+
+- `file.import_audio` returns the new track id (2, 5, 8, ...), not 1, 2, 3. `mix.insert` and `mix.volume` need that `track`, or fail with "nothing is selected".
+- Plugin parameter ids are listed nowhere; unknown ids error out. Known ones:
+  - `expander_gate`: `threshold`, `ratio`, `range`, `attack`, `release`
+  - `compressor`: `threshold`, `ratio`, `attack`, `release`, `makeup`
+  - `maximizer`: `threshold`, `ceiling`, `release`
+- Pass params inline: `mix.insert {"track":2,"slot":4,"plugin":"maximizer","params":{...}}`. The bounce result reports integrated LUFS; nudge the maximizer threshold to hit the target.
+
 ## YouTube audio defaults
 
 - Extract Track 1 mic audio and Track 2 desktop audio separately from OBS MKV recordings with `ffmpeg`.
 - Clean Track 1 voice in SoundCraft using gate, EQ, de-esser, and gentle compression targeting -14 LUFS integrated for YouTube.
 - Keep background music from `/home/david/videos/assets/audio/music/` sitting around -28 to -24 dB below voice.
-- Save `.scraft` sessions and bounced WAV masters in the project's `audio/` folder.
+- Save `.scraft` sessions and bounced WAV masters in the project's `audio/` folder, and the command script that made them in `edit/` (git-tracked; `audio/` is wiped after publish).
