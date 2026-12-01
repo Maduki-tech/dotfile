@@ -72,13 +72,18 @@ cp -rn "$DOTFILES_DIR/obs/basic/." "$HOME/.config/obs-studio/basic/"
 systemctl --user daemon-reload || true
 systemctl --user enable --now bluetooth-agent.service || true
 
-echo "==> Configuring system-wide dark mode and default browser"
+echo "==> Configuring system-wide dark mode, default browser, and file/media apps"
 if command -v gsettings >/dev/null 2>&1; then
   gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' || true
   gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3-dark' || true
 fi
 if command -v xdg-settings >/dev/null 2>&1 && [[ -f /usr/share/applications/google-chrome.desktop ]]; then
   xdg-settings set default-web-browser google-chrome.desktop || true
+fi
+if command -v xdg-mime >/dev/null 2>&1; then
+  xdg-mime default org.gnome.Nautilus.desktop inode/directory
+  xdg-mime default org.gnome.Loupe.desktop image/png image/jpeg image/gif image/webp image/bmp image/tiff image/svg+xml image/avif image/heic
+  xdg-mime default mpv.desktop video/mp4 video/x-matroska video/webm video/quicktime video/x-msvideo video/mpeg video/ogg
 fi
 
 echo "==> Configuring Rust toolchain"

@@ -30,6 +30,7 @@ cd ~/dotfile
 - `SUPER + Escape`: Quickshell session menu
 - `SUPER + A`: Herdr GUI (`herdr-app`)
 - `SUPER + B`: Google Chrome
+- `SUPER + E`: Nautilus file browser
 - `SUPER + Q`: Close window
 - `SUPER + 1..9`: Switch workspace
 - `SUPER + h/j/k/l`: Move focus

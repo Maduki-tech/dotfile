@@ -8,6 +8,7 @@ local keybinds    = "qs ipc call keybinds toggle"
 local skills      = "qs ipc call skills toggle"
 local sessionMenu = "qs ipc call session toggle"
 local browser     = "google-chrome-stable"
+local fileManager = "nautilus --new-window"
 local herdr       = "~/.local/bin/herdr-app"
 local mod         = "SUPER"
 
@@ -336,6 +337,7 @@ hl.bind(mod .. " + P",         hl.dsp.exec_cmd(skills))
 hl.bind(mod .. " + Escape",    hl.dsp.exec_cmd(sessionMenu))
 hl.bind(mod .. " + A",         hl.dsp.exec_cmd(herdr))
 hl.bind(mod .. " + B",         hl.dsp.exec_cmd(browser))
+hl.bind(mod .. " + E",         hl.dsp.exec_cmd(fileManager))
 hl.bind(mod .. " + Q",         hl.dsp.window.close())
 hl.bind(mod .. " + F",         hl.dsp.window.fullscreen({ mode = 0 }))
 hl.bind(mod .. " + T",         hl.dsp.window.float({ action = "toggle" }))

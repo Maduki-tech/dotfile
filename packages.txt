@@ -46,6 +46,9 @@ obsidian
 discord
 obs-studio
 spotify-launcher
+nautilus
+loupe
+mpv
 whisper-cpp
 git
 github-cli
