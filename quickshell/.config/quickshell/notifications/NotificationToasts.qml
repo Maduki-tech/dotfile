@@ -8,11 +8,13 @@ import "../components"
 PanelWindow {
     id: notifWindow
 
-    visible: NotificationState.activeModel.count > 0 && !DrawerState.notificationsOpen
+    // Stay mapped at a fixed size: remapping or resizing a layer surface per animation frame causes lag and flicker.
+    visible: !DrawerState.notificationsOpen
     color: "transparent"
 
     anchors {
         top: true
+        bottom: true
         right: true
     }
 
@@ -22,8 +24,9 @@ PanelWindow {
     }
 
     implicitWidth: 344
-    implicitHeight: Math.max(1, toastCol.implicitHeight + 4)
     exclusionMode: ExclusionMode.Ignore
+    // Only the toasts take input; the rest of the column is click-through
+    mask: Region { item: toastCol }
 
     WlrLayershell.namespace: "quickshell-notifications"
     WlrLayershell.layer: WlrLayer.Overlay
