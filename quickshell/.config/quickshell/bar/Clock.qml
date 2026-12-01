@@ -1,11 +1,10 @@
 import QtQuick
 import Quickshell
 import "../theme"
+import "../state"
 
 Rectangle {
     id: root
-
-    property bool showDate: false
 
     SystemClock {
         id: clock
@@ -15,7 +14,7 @@ Rectangle {
     implicitWidth: clockText.implicitWidth + Theme.padMd * 2
     height: 28
     radius: Theme.radiusPill
-    color: clockMouse.containsMouse ? Theme.barPillHover : Theme.barPillBg
+    color: DrawerState.calendarOpen || clockMouse.containsMouse ? Theme.barPillHover : Theme.barPillBg
     border.width: 1
     border.color: Theme.barBorder
 
@@ -26,7 +25,7 @@ Rectangle {
     Text {
         id: clockText
         anchors.centerIn: parent
-        text: Qt.formatDateTime(clock.date, root.showDate ? "dd.MM.yyyy HH:mm" : "ddd HH:mm")
+        text: Qt.formatDateTime(clock.date, "ddd HH:mm")
         font.family: Theme.fontFamily
         font.pixelSize: Theme.fontMd
         font.bold: true
@@ -38,6 +37,6 @@ Rectangle {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: root.showDate = !root.showDate
+        onClicked: DrawerState.toggle("calendar")
     }
 }

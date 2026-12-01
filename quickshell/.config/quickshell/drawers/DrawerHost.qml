@@ -14,6 +14,7 @@ PanelWindow {
         || skillsDrawer.animatingOrOpen
         || dashboard.animatingOrOpen
         || mediaDrawer.animatingOrOpen
+        || calendarDrawer.animatingOrOpen
         || agentUsage.animatingOrOpen
         || dockerDrawer.animatingOrOpen
         || notificationsDrawer.animatingOrOpen
@@ -57,7 +58,7 @@ PanelWindow {
     Item {
         id: focusScope
         anchors.fill: parent
-        focus: DrawerState.isOpen && !DrawerState.launcherOpen && !DrawerState.clipboardOpen && !DrawerState.keybindsOpen && !DrawerState.skillsOpen && !DrawerState.networkOpen && !DrawerState.dashboardOpen && !DrawerState.wallpaperOpen
+        focus: DrawerState.isOpen && !DrawerState.launcherOpen && !DrawerState.clipboardOpen && !DrawerState.keybindsOpen && !DrawerState.skillsOpen && !DrawerState.networkOpen && !DrawerState.dashboardOpen && !DrawerState.wallpaperOpen && !DrawerState.calendarOpen
         Keys.onEscapePressed: DrawerState.close()
     }
 
@@ -102,6 +103,16 @@ PanelWindow {
     // Top drawer: MPRIS media player controls and scrub bar
     MediaDrawer {
         id: mediaDrawer
+        anchors {
+            horizontalCenter: parent.horizontalCenter
+            top: parent.top
+            topMargin: Theme.barHeight - 1
+        }
+    }
+
+    // Top drawer: month calendar under the clock
+    CalendarDrawer {
+        id: calendarDrawer
         anchors {
             horizontalCenter: parent.horizontalCenter
             top: parent.top

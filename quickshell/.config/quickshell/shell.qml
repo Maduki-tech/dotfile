@@ -91,6 +91,13 @@ ShellRoot {
     }
 
     IpcHandler {
+        target: "calendar"
+        function toggle(): void { DrawerState.toggle("calendar"); }
+        function open(): void { DrawerState.open("calendar"); }
+        function close(): void { DrawerState.close(); }
+    }
+
+    IpcHandler {
         target: "docker"
         function toggle(): void { DrawerState.toggle("docker"); }
         function open(): void { DrawerState.open("docker"); }
