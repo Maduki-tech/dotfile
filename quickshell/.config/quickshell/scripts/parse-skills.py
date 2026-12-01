@@ -34,8 +34,6 @@ EXPLICIT_CATEGORIES = {
     "grilling": "Workflow",
     "handoff": "Workflow",
     "loop-me": "Workflow",
-    "orchestrator": "Workflow",
-    "orchestrator-worker": "Workflow",
     "retro": "Workflow",
     "to-questionnaire": "Workflow",
     "to-spec": "Workflow",
